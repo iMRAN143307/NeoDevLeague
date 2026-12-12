@@ -27,7 +27,10 @@ import streamlit as st
 st.set_page_config(page_title="Carryover", page_icon="■", layout="wide", initial_sidebar_state="expanded")
 
 # ──────────────────────────────────────────────────────────── constants
-INK, CREAM, SAGE = "#111111", "#F3EEE3", "#6B7F63"
+# Brand colours: change these three to re-theme the whole app.
+# (Also update .streamlit/config.toml so Streamlit's own widgets match.)
+BLACK, PURPLE, CYAN = "#000000", "#9B2670", "#22D3EE"
+INK, CREAM, SAGE = BLACK, "#F5F5F7", PURPLE      # legacy names kept for compatibility
 
 APP_DIR = Path(__file__).resolve().parent
 DATA_PATH = Path(os.environ.get("CARRYOVER_DATA", str(APP_DIR / "carryover_data.json")))
@@ -91,87 +94,101 @@ SIZES = ["1–10", "11–50", "51–200", "201–1,000", "1,000+"]
 # ──────────────────────────────────────────────────────────── style
 CSS = """
 <style>
-.stApp { background: #F3EEE3; color: #111111; }
+.stApp { background: __BLACK__; color: __TEXT__; }
 .stApp, .stApp p, .stApp li, .stApp label, .stApp input, .stApp textarea, .stApp button {
   font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; }
 .stApp h1, .stApp h2, .stApp h3, .stApp h4 {
-  font-family: Georgia, "Times New Roman", serif; font-weight: 400; color: #111111; letter-spacing: -0.01em; }
+  font-family: Georgia, "Times New Roman", serif; font-weight: 400; color: __TEXT__; letter-spacing: -0.01em; }
 .block-container { padding-top: 2.2rem; padding-bottom: 4rem; max-width: 1180px; }
 #MainMenu, footer, [data-testid="stAppDeployButton"], [data-testid="stDecoration"] { display: none !important; }
-header[data-testid="stHeader"] { background: #F3EEE3; }
+header[data-testid="stHeader"] { background: __BLACK__; }
 .stApp *, .stApp *::before, .stApp *::after { border-radius: 0 !important; }
-.stApp a { color: #111111; text-underline-offset: 3px; }
+.stApp a { color: __CYAN__; text-underline-offset: 3px; }
 
 /* buttons */
 .stButton button, .stDownloadButton button {
-  background: transparent; color: #111111; border: 1px solid #111111; box-shadow: none;
+  background: transparent; color: __TEXT__; border: 1px solid __LINE__; box-shadow: none;
   font-weight: 500; letter-spacing: .01em; }
-.stButton button:hover, .stDownloadButton button:hover { background: #111111; color: #F3EEE3; border-color: #111111; }
+.stButton button:hover, .stDownloadButton button:hover { background: __PURPLE__; color: #FFFFFF; border-color: __PURPLE__; }
 .stButton button[kind="primary"], .stButton button[data-testid="stBaseButton-primary"] {
-  background: #111111; color: #F3EEE3; border-color: #111111; }
+  background: __PURPLE__; color: #FFFFFF; border-color: __PURPLE__; }
 .stButton button[kind="primary"]:hover, .stButton button[data-testid="stBaseButton-primary"]:hover {
-  background: #6B7F63; border-color: #6B7F63; color: #F3EEE3; }
+  background: __CYAN__; border-color: __CYAN__; color: __BLACK__; }
 .stButton button p, .stDownloadButton button p { color: inherit; }
 .stButton button:disabled { opacity: .35; }
 
 /* sidebar */
-section[data-testid="stSidebar"] { background: #111111; }
+section[data-testid="stSidebar"] { background: __PANEL__; border-right: 1px solid __PURPLE__; }
 section[data-testid="stSidebar"] p, section[data-testid="stSidebar"] span,
-section[data-testid="stSidebar"] label, section[data-testid="stSidebar"] div { color: #F3EEE3; }
+section[data-testid="stSidebar"] label, section[data-testid="stSidebar"] div { color: __TEXT__; }
 section[data-testid="stSidebar"] .stButton button {
   background: transparent !important; border: 0 !important; border-left: 2px solid transparent !important;
   width: 100%; justify-content: flex-start !important; text-align: left; padding: .35rem .8rem !important;
   min-height: 0; box-shadow: none !important; }
 section[data-testid="stSidebar"] .stButton button * { justify-content: flex-start !important; text-align: left; }
-section[data-testid="stSidebar"] .stButton button p { color: #F3EEE3 !important; }
-section[data-testid="stSidebar"] .stButton button:hover { background: #1E1E1E !important; }
+section[data-testid="stSidebar"] .stButton button p { color: __TEXT__ !important; }
+section[data-testid="stSidebar"] .stButton button:hover { background: __HOVER__ !important; }
 section[data-testid="stSidebar"] .stButton button[kind="primary"],
 section[data-testid="stSidebar"] .stButton button[data-testid="stBaseButton-primary"] {
-  border-left-color: #6B7F63 !important; background: #1B1B1B !important; }
+  border-left-color: __CYAN__ !important; background: __HOVER__ !important; }
 
 /* surfaces */
-[data-testid="stVerticalBlockBorderWrapper"] { border-color: #BDB4A2 !important; }
+[data-testid="stVerticalBlockBorderWrapper"] { border-color: __LINE__ !important; }
 [data-testid="stMetricValue"] { font-family: Georgia, "Times New Roman", serif; font-weight: 400; }
-[data-testid="stMetricLabel"] p { text-transform: uppercase; letter-spacing: .1em; font-size: .72rem; color: #56564F; }
-.stTabs [data-baseweb="tab"] { font-weight: 500; }
+[data-testid="stMetricLabel"] p { text-transform: uppercase; letter-spacing: .1em; font-size: .72rem; color: __MUTED__; }
+.stTabs [role="tab"] { font-weight: 500; }
+/* purple is too dark for text on black, so text accents from Streamlit widgets use cyan */
+.stTabs [role="tab"][aria-selected="true"], .stTabs [role="tab"][aria-selected="true"] *,
+[data-testid="stSliderThumbValue"], [data-testid="stSliderThumbValue"] * { color: __CYAN__; }
 
 /* house classes */
 .co-brand { font-family: Georgia, "Times New Roman", serif; font-size: 1.4rem; letter-spacing: .01em; }
-.co-mark { display: inline-block; width: .55rem; height: .55rem; background: #6B7F63; margin-right: .55rem; vertical-align: middle; }
+.co-mark { display: inline-block; width: .55rem; height: .55rem; background: __PURPLE__; margin-right: .55rem; vertical-align: middle; }
 .co-side-meta { font-size: .8rem; opacity: .7; margin: .2rem 0 1.2rem; }
-.co-side-rule { border-top: 1px solid #2E2E2E; margin: .9rem 0; }
+.co-side-rule { border-top: 1px solid __LINE__; margin: .9rem 0; }
 .co-side-head { font-size: .68rem; letter-spacing: .14em; text-transform: uppercase; opacity: .55; margin: .4rem 0 .3rem .8rem; }
-.co-eyebrow { font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; color: #6B7F63; font-weight: 600; margin-bottom: .2rem; }
+.co-eyebrow { font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; color: __CYAN__; font-weight: 600; margin-bottom: .2rem; }
 .co-h { font-family: Georgia, "Times New Roman", serif; font-size: 2rem; font-weight: 400; margin: 0 0 .3rem; line-height: 1.15; }
-.co-sub { color: #3A3A36; font-size: 1rem; margin: 0 0 1.2rem; max-width: 46rem; }
+.co-sub { color: __SOFT__; font-size: 1rem; margin: 0 0 1.2rem; max-width: 46rem; }
 .co-hero { font-family: Georgia, "Times New Roman", serif; font-size: 3.3rem; line-height: 1.06; letter-spacing: -0.02em; margin: .6rem 0 1.1rem; }
-.co-lead { font-size: 1.12rem; max-width: 40rem; color: #2A2A27; margin-bottom: 1.4rem; }
-.co-rule { border-top: 1px solid #111111; margin: 2rem 0 1.2rem; }
-.co-hair { border-top: 1px solid #D3CAB8; margin: .9rem 0; }
-.co-muted { color: #56564F; font-size: .9rem; }
-.co-small { font-size: .82rem; color: #56564F; }
+.co-lead { font-size: 1.12rem; max-width: 40rem; color: __SOFT__; margin-bottom: 1.4rem; }
+.co-rule { border-top: 1px solid __PURPLE__; margin: 2rem 0 1.2rem; }
+.co-hair { border-top: 1px solid __HAIR__; margin: .9rem 0; }
+.co-muted { color: __MUTED__; font-size: .9rem; }
+.co-small { font-size: .82rem; color: __MUTED__; }
 .co-title { font-family: Georgia, "Times New Roman", serif; font-size: 1.3rem; margin-bottom: .15rem; }
 .co-meta { font-size: .92rem; margin: .25rem 0; }
 .co-label { font-size: .72rem; letter-spacing: .1em; text-transform: uppercase; font-weight: 600; }
-.co-ok { color: #6B7F63; }
-.co-warn { color: #8A5A12; }
+.co-ok { color: __CYAN__; }
+.co-warn { color: #F5A524; }
 .co-line { font-size: .9rem; margin: .12rem 0; }
-.co-mono { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: .8rem; color: #3A3A36; }
-.co-pre { font-size: .9rem; border-left: 1px solid #BDB4A2; padding: .1rem 0 .1rem .8rem; margin: .2rem 0 1rem; line-height: 1.5; }
-.co-curveball { border-left: 3px solid #6B7F63; padding: .2rem 0 .2rem 1rem; margin: .3rem 0 1.2rem; }
-.co-timer { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 1.7rem; letter-spacing: .02em; }
+.co-mono { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: .8rem; color: __SOFT__; }
+.co-pre { font-size: .9rem; border-left: 1px solid __LINE__; padding: .1rem 0 .1rem .8rem; margin: .2rem 0 1rem; line-height: 1.5; }
+.co-curveball { border-left: 3px solid __PURPLE__; padding: .2rem 0 .2rem 1rem; margin: .3rem 0 1.2rem; }
+.co-timer { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 1.7rem; letter-spacing: .02em; color: __CYAN__; }
 .co-money { font-family: Georgia, "Times New Roman", serif; font-size: 1.5rem; }
-.co-flash { border-left: 3px solid #6B7F63; background: #EAE3D5; padding: .65rem .95rem; margin: 0 0 1.2rem; font-size: .95rem; }
-.co-flash.err { border-left-color: #8A3B2E; }
-.co-sim { font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; color: #56564F; }
+.co-flash { border-left: 3px solid __CYAN__; background: __PANEL__; padding: .65rem .95rem; margin: 0 0 1.2rem; font-size: .95rem; }
+.co-flash.err { border-left-color: #F0507A; }
+.co-sim { font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; color: __MUTED__; }
 .co-table { width: 100%; border-collapse: collapse; font-size: .92rem; margin: .4rem 0 1rem; }
-.co-table th { text-align: left; font-weight: 600; border-bottom: 1px solid #111111; padding: .5rem .45rem; }
-.co-table td { border-bottom: 1px solid #D3CAB8; padding: .55rem .45rem; vertical-align: top; }
-.co-num { font-family: Georgia, "Times New Roman", serif; font-size: 1.6rem; color: #6B7F63; }
+.co-table th { text-align: left; font-weight: 600; border-bottom: 1px solid __PURPLE__; padding: .5rem .45rem; }
+.co-table td { border-bottom: 1px solid __HAIR__; padding: .55rem .45rem; vertical-align: top; }
+.co-num { font-family: Georgia, "Times New Roman", serif; font-size: 1.6rem; color: __CYAN__; }
 .co-price { font-family: Georgia, "Times New Roman", serif; font-size: 1.8rem; margin: .2rem 0 .6rem; }
 .co-right { text-align: right; }
 </style>
 """
+for _token, _value in {
+    "__BLACK__": BLACK, "__PURPLE__": PURPLE, "__CYAN__": CYAN,
+    "__TEXT__": "#F5F5F7",    # main text
+    "__SOFT__": "#C9C9D1",    # secondary text
+    "__MUTED__": "#9A9AA6",   # small / muted text
+    "__PANEL__": "#0B0B10",   # sidebar, flash messages
+    "__HOVER__": "#1A1A24",   # sidebar hover / active item
+    "__LINE__": "#3A3A48",    # borders
+    "__HAIR__": "#22222C",    # faint dividers
+}.items():
+    CSS = CSS.replace(_token, _value)
 
 
 # ──────────────────────────────────────────────────────────── small helpers
@@ -1765,7 +1782,7 @@ def page_landing(db) -> None:
              ("Enterprise Starter", "$39.99", ["Shared hiring workspace", "Team access", "Reusable templates", "Reporting"])]
     for col, (name, price, feats) in zip(st.columns(4, gap="large"), plans):
         with col:
-            md(f'<div style="border-top:1px solid #111;padding-top:.8rem;font-weight:600">{name}</div>'
+            md(f'<div style="border-top:1px solid {PURPLE};padding-top:.8rem;font-weight:600">{name}</div>'
                f'<div class="co-price">{price}<span class="co-small"> / month</span></div>' +
                "".join(f'<div class="co-line">{f}</div>' for f in feats))
     md('<p class="co-small" style="margin-top:1rem">Paid sprints: employers fund each candidate’s stipend up front, '

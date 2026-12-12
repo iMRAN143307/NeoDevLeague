@@ -46,6 +46,41 @@ refresh. Use **Reset demo data** in the sidebar to start clean.
 Demo logins (password `demo1234`): `candidate@carryover.demo`, `employer@carryover.demo` — or use the demo
 buttons on the home or sign-in page. Open two browser windows (one per role) to run the demo side by side; they share the same data.
 
+## Deploy on Streamlit Community Cloud
+
+Community Cloud deletes local files whenever the app restarts, sleeps or redeploys, so the hosted app
+stores its data in Postgres instead of `carryover_data.json`. Storage lives in `storage.py`:
+
+- **A database URL is configured:** the shared state goes in the `carryover_state` table and sprint
+  attachments go in `carryover_files`. Both tables are created automatically on first start.
+- **No database URL:** the app uses the local JSON file and uploads folder, so local development is unchanged.
+
+1. **Create a free Postgres database.** Either:
+   - **[Neon](https://neon.tech):** create a project and copy the connection string.
+   - **[Supabase](https://supabase.com):** Project → **Connect** → copy the **Session pooler** string
+     (port 5432). The "Direct connection" string is IPv6-only and may not be reachable from Streamlit
+     Cloud.
+2. **Create the app** at [share.streamlit.io](https://share.streamlit.io) → **Create app** →
+   repo `iMRAN143307/NeoDevLeague`, branch `main`, main file path **`carryover_app/app.py`**.
+   Dependencies install from `carryover_app/requirements.txt`.
+3. **Add the secret** under **Advanced settings → Secrets** (or later in App settings → Secrets):
+
+   ```toml
+   [database]
+   url = "postgresql://USER:PASSWORD@HOST:5432/DBNAME?sslmode=require"
+   ```
+
+   For a local test against the same database, put that in `carryover_app/.streamlit/secrets.toml`.
+   That file is git-ignored; never commit it. `CARRYOVER_DATABASE_URL` and `DATABASE_URL`
+   environment variables also work.
+4. **Deploy.** The first visit seeds the demo data. **Reset demo data** clears the database tables.
+
+If the URL is wrong or the database is unreachable, the app shows an error and stops. It does not
+silently fall back to the file, which would lose data on the next restart.
+
+A copy of `.streamlit/config.toml` is kept in the repository root because Community Cloud runs from
+the root. If you change the theme, update both copies.
+
 ## Demo script (about 5 minutes)
 
 1. **Candidate** → Opportunities → *Logistics Coordinator* → **Apply For Paid Sprint** → **Start Sprint**
@@ -66,9 +101,18 @@ pytest -q tests
 ```
 
 The tests drive the real script through Streamlit's `AppTest`, including the full story above.
+To also run the whole suite against the Postgres backend, point it at a **throwaway** database. The tests
+drop and recreate its tables:
+
+```bash
+TEST_DATABASE_URL=postgresql://user:pass@localhost/carryover_test pytest -q tests
+```
 
 ## Honest limits
 
 - Payments are simulated. Verification of companies and certifications is a labelled demo button.
-- Passwords are hashed (PBKDF2) but this is a local single-machine prototype, not a secure multi-user server.
+- Passwords are hashed (PBKDF2) but this is a prototype, not a hardened multi-user server.
+- All state is one JSON document and the last save wins. Sessions reload newer data before every
+  interaction, but two people saving in the same instant can overwrite each other. That's fine for a
+  demo. A real launch needs proper tables per entity.
 - All companies, people and scenarios are fictional.

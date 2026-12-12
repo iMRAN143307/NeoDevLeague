@@ -17,13 +17,13 @@ import json
 import math
 import os
 import secrets
-import shutil
 import uuid
 from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
 
 import streamlit as st
 
+import storage
 from identity import ASSETS, job_heading, styles
 
 st.set_page_config(page_title="Carryover · Work-first hiring", page_icon=str(ASSETS / "mark.svg"), layout="wide", initial_sidebar_state="auto")
@@ -174,23 +174,37 @@ def _dec(d):
     return d
 
 
+def store():
+    """Postgres when a database URL is configured (Streamlit Cloud), else the local JSON file."""
+    try:
+        return storage.get_store(DATA_PATH, UPLOAD_DIR)
+    except Exception as e:  # misconfigured database: fail loudly rather than silently losing data
+        st.error(f"Could not connect to the database configured in secrets: {type(e).__name__}. "
+                 "Check the [database] url in your app's Secrets.")
+        st.stop()
+
+
 def get_db() -> dict:
-    """Shared local store. Reloads when another window has written newer data."""
+    """Shared store. Reloads when another session has saved newer data."""
     ss = st.session_state
-    mtime = DATA_PATH.stat().st_mtime_ns if DATA_PATH.exists() else None
-    if "_db" not in ss or (mtime is not None and mtime != ss.get("_db_mtime")):
+    s = store()
+    try:
+        token = s.token()
+    except Exception:
+        token = ss.get("_db_mtime")
+    if "_db" not in ss or (token is not None and token != ss.get("_db_mtime")):
         db, raw = None, None
-        if mtime is not None:
-            try:
-                raw = DATA_PATH.read_text(encoding="utf-8")
+        try:
+            raw, token = s.load()
+            if raw is not None:
                 db = json.loads(raw, object_hook=_dec)
                 if db.get("schema") != SCHEMA:
                     db, raw = None, None
-            except (OSError, ValueError):
-                db, raw = None, None
+        except Exception:
+            db, raw = None, None
         if db is None:
             db = seed()
-        ss["_db"], ss["_db_mtime"], ss["_db_saved"] = db, mtime, raw
+        ss["_db"], ss["_db_mtime"], ss["_db_saved"] = db, token, raw
     return ss["_db"]
 
 
@@ -200,12 +214,9 @@ def save_db() -> None:
     if text == ss.get("_db_saved"):
         return
     try:
-        DATA_PATH.parent.mkdir(parents=True, exist_ok=True)
-        tmp = DATA_PATH.with_suffix(".tmp")
-        tmp.write_text(text, encoding="utf-8")
-        tmp.replace(DATA_PATH)
-        ss["_db_saved"], ss["_db_mtime"] = text, DATA_PATH.stat().st_mtime_ns
-    except OSError:
+        token = store().save(text)
+        ss["_db_saved"], ss["_db_mtime"] = text, token
+    except Exception:
         pass
 
 
@@ -783,10 +794,9 @@ def sign_out() -> None:
 def reset_demo() -> None:
     ss = st.session_state
     try:
-        DATA_PATH.unlink(missing_ok=True)
-    except OSError:
+        store().reset()
+    except Exception:
         pass
-    shutil.rmtree(UPLOAD_DIR, ignore_errors=True)
     for k in list(ss.keys()):
         del ss[k]
     ss["page"] = "landing"
@@ -2296,11 +2306,12 @@ def sprint_workspace(db, p, s, a) -> None:
             h = sha256(data)
             if len(data) > MAX_UPLOAD_BYTES or any(x["hash"] == h for x in p["files"]):
                 continue
-            dest = UPLOAD_DIR / pid
-            dest.mkdir(parents=True, exist_ok=True)
-            path = dest / f"{h[:16]}{Path(f.name).suffix.lower()}"
-            path.write_bytes(data)
-            p["files"].append({"name": f.name, "size": len(data), "type": f.type, "hash": h, "path": str(path)})
+            try:
+                ref = store().put_file(pid, f"{h[:16]}{Path(f.name).suffix.lower()}", data)
+            except Exception:
+                st.error(f"Could not save {f.name}. Please try again.")
+                continue
+            p["files"].append({"name": f.name, "size": len(data), "type": f.type, "hash": h, "path": ref})
         for i, f in enumerate(p["files"]):
             x, y = st.columns([4, 1])
             x.markdown(f'<div class="co-line">{esc(f["name"])} · {f["size"] // 1024 or 1} KB</div>', unsafe_allow_html=True)
@@ -2882,8 +2893,8 @@ def review_column(db, p, a) -> None:
             md(f'<div class="co-pre">{esc_multiline(v["links"])}</div>')
         for i, f in enumerate(v["files"]):
             try:
-                data = Path(f["path"]).read_bytes()
-            except OSError:
+                data = store().get_file(f["path"])
+            except Exception:
                 data = None
             if data is not None:
                 st.download_button(f"{f['label']} · {f['size'] // 1024 or 1} KB", data, file_name=f["label"].replace(" ", "-").lower(),

@@ -1,1 +1,2 @@
 streamlit>=1.68,<2
+psycopg[binary]>=3.2,<4   # Postgres backend for Streamlit Community Cloud (see README)

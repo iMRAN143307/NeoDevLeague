@@ -7,3 +7,6 @@ logs/
 .sqlite_check*
 pat.txt
 __pycache__/
+
+# Streamlit secrets (database URL) - never commit
+.streamlit/secrets.toml

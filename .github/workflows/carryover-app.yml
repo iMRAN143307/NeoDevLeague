@@ -2,14 +2,26 @@ name: Carryover app
 
 on:
   push:
-    paths: ["carryover_app/**", ".github/workflows/carryover-app.yml"]
+    paths: ["carryover_app/**", ".streamlit/**", ".github/workflows/carryover-app.yml"]
   pull_request:
-    paths: ["carryover_app/**"]
+    paths: ["carryover_app/**", ".streamlit/**"]
   workflow_dispatch:
 
 jobs:
   test:
     runs-on: ubuntu-latest
+    services:
+      postgres:   # same backend the Streamlit Community Cloud deployment uses
+        image: postgres:16
+        env:
+          POSTGRES_USER: carry
+          POSTGRES_PASSWORD: carry
+          POSTGRES_DB: carryover
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U carry" --health-interval 2s --health-timeout 5s --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgresql://carry:carry@localhost:5432/carryover
     defaults:
       run:
         working-directory: carryover_app
@@ -19,13 +31,23 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install -r requirements.txt pytest
-      - run: python -c "import streamlit; print('streamlit', streamlit.__version__)"
-      - run: python -m py_compile app.py
-      - run: pytest -q tests -p no:cacheprovider
-      - name: Boot the real server and hit the health check
+      - run: python -c "import streamlit, psycopg; print('streamlit', streamlit.__version__, 'psycopg', psycopg.__version__)"
+      - run: python -m py_compile app.py storage.py
+      - name: Tests (local file backend + Postgres backend)
+        run: pytest -q tests -p no:cacheprovider
+      - name: Boot the real server (file backend) and hit the health check
         run: |
           streamlit run app.py --server.headless true --server.port 8599 > server.log 2>&1 &
           for i in $(seq 1 40); do curl -sf http://localhost:8599/_stcore/health && break; sleep 1; done
           curl -sf http://localhost:8599/_stcore/health
           curl -sf http://localhost:8599/ | head -c 300
           cat server.log
+      - name: Boot from the repo root with a Postgres secret, like Community Cloud does
+        working-directory: .
+        run: |
+          mkdir -p .streamlit
+          printf '[database]\nurl = "%s"\n' "$TEST_DATABASE_URL" > .streamlit/secrets.toml
+          streamlit run carryover_app/app.py --server.headless true --server.port 8600 > cloud.log 2>&1 &
+          for i in $(seq 1 40); do curl -sf http://localhost:8600/_stcore/health && break; sleep 1; done
+          curl -sf http://localhost:8600/_stcore/health
+          cat cloud.log

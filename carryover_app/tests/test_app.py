@@ -1,5 +1,6 @@
 """End-to-end tests that drive the real Streamlit script with AppTest."""
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -8,10 +9,29 @@ from streamlit.testing.v1 import AppTest
 APP = str(Path(__file__).resolve().parents[1] / "app.py")
 
 
-@pytest.fixture
-def env(tmp_path, monkeypatch):
+# Every test runs against the local JSON file. Set TEST_DATABASE_URL to a throwaway Postgres
+# database to run the whole suite against the Postgres backend (used on Streamlit Cloud) as well.
+TEST_DB = os.environ.get("TEST_DATABASE_URL")
+BACKENDS = ["file"] + (["postgres"] if TEST_DB else [])
+
+
+def wipe_postgres(url):
+    import psycopg
+    with psycopg.connect(url, autocommit=True) as conn:
+        conn.execute("DROP TABLE IF EXISTS carryover_state, carryover_files")
+
+
+@pytest.fixture(params=BACKENDS)
+def env(request, tmp_path, monkeypatch):
     monkeypatch.setenv("CARRYOVER_DATA", str(tmp_path / "data.json"))
     monkeypatch.setenv("CARRYOVER_UPLOADS", str(tmp_path / "uploads"))
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.delenv("CARRYOVER_DATABASE_URL", raising=False)
+    if request.param == "postgres":
+        import storage
+        storage._pg_stores.clear()
+        wipe_postgres(TEST_DB)
+        monkeypatch.setenv("CARRYOVER_DATABASE_URL", TEST_DB)
     return tmp_path
 
 
@@ -36,6 +56,13 @@ def text(at):
 
 
 def db(env):
+    url = os.environ.get("CARRYOVER_DATABASE_URL")
+    if url:
+        import psycopg
+        with psycopg.connect(url) as conn:
+            row = conn.execute("SELECT data FROM carryover_state WHERE id = 1").fetchone()
+        assert not (env / "data.json").exists(), "Postgres mode must not write the local file"
+        return json.loads(row[0])
     return json.loads((env / "data.json").read_text())
 
 

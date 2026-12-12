@@ -1,8 +1,9 @@
-database
-api_key.txt
-logs/
+carryover
+carryover-asan
+*.db
 *.db-wal
 *.db-shm
+logs/
 .sqlite_check*
-carryoverdata.db
 pat.txt
+__pycache__/

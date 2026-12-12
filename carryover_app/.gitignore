@@ -1,0 +1,6 @@
+carryover_data.json
+carryover_data.tmp
+carryover_uploads/
+__pycache__/
+.pytest_cache/
+.venv/

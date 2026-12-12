@@ -5,3 +5,4 @@ logs/
 *.db-shm
 .sqlite_check*
 carryoverdata.db
+pat.txt

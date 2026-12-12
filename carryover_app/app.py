@@ -3140,3 +3140,37 @@ def main() -> None:
 
 
 main()
+
+
+def runpod_status():
+    import http.client
+    key = os.getenv('CARRYOVER_API_KEY')
+    if not key:
+        try:
+            key = st.secrets.get('CARRYOVER_API_KEY')
+        except FileNotFoundError:
+            pass
+    if not key:
+        st.sidebar.caption('Local mode · RunPod key not configured')
+        return
+    if st.sidebar.button('Refresh RunPod') or 'runpod_result' not in st.session_state:
+        conn = http.client.HTTPSConnection('wfku6sfdqi1xbo-8787.proxy.runpod.net', timeout=5)
+        try:
+            conn.request('GET', '/records', headers={'Authorization': 'Bearer ' + key.strip()})
+            response = conn.getresponse()
+            if response.status == 200:
+                data = json.loads(response.read(4 * 1024 * 1024))
+                if not isinstance(data['records'], list) or len(data['records']) != data['count']:
+                    raise ValueError
+                result = f"RunPod connected · {len(data['records'])} records"
+            else:
+                result = f'RunPod unavailable · HTTP {response.status}'
+        except (OSError, http.client.HTTPException, ValueError, KeyError, TypeError):
+            result = 'RunPod unavailable · check connection or response'
+        finally:
+            conn.close()
+        st.session_state.runpod_result = result
+    st.sidebar.caption(st.session_state.runpod_result + ' · Changes saved locally')
+
+
+runpod_status()

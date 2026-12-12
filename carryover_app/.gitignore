@@ -1,3 +1,4 @@
+.streamlit/secrets.toml
 carryover_data.json
 carryover_data.tmp
 carryover_uploads/

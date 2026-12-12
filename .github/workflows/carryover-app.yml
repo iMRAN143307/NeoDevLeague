@@ -1,0 +1,31 @@
+name: Carryover app
+
+on:
+  push:
+    paths: ["carryover_app/**", ".github/workflows/carryover-app.yml"]
+  pull_request:
+    paths: ["carryover_app/**"]
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: carryover_app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt pytest
+      - run: python -c "import streamlit; print('streamlit', streamlit.__version__)"
+      - run: python -m py_compile app.py
+      - run: pytest -q tests -p no:cacheprovider
+      - name: Boot the real server and hit the health check
+        run: |
+          streamlit run app.py --server.headless true --server.port 8599 > server.log 2>&1 &
+          for i in $(seq 1 40); do curl -sf http://localhost:8599/_stcore/health && break; sleep 1; done
+          curl -sf http://localhost:8599/_stcore/health
+          curl -sf http://localhost:8599/ | head -c 300
+          cat server.log

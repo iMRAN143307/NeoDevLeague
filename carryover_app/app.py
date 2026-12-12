@@ -24,13 +24,11 @@ from pathlib import Path
 
 import streamlit as st
 
-st.set_page_config(page_title="Carryover", page_icon="■", layout="wide", initial_sidebar_state="expanded")
+from identity import ASSETS, job_heading, styles
+
+st.set_page_config(page_title="Carryover · Work-first hiring", page_icon=str(ASSETS / "mark.svg"), layout="wide", initial_sidebar_state="auto")
 
 # ──────────────────────────────────────────────────────────── constants
-# Brand colours: change these three to re-theme the whole app.
-# (Also update .streamlit/config.toml so Streamlit's own widgets match.)
-BLACK, PURPLE, CYAN = "#000000", "#9B2670", "#22D3EE"
-INK, CREAM, SAGE = BLACK, "#F5F5F7", PURPLE      # legacy names kept for compatibility
 
 APP_DIR = Path(__file__).resolve().parent
 DATA_PATH = Path(os.environ.get("CARRYOVER_DATA", str(APP_DIR / "carryover_data.json")))
@@ -91,105 +89,6 @@ WORK_MODES = ["Remote", "Hybrid", "On-site"]
 INDUSTRIES = ["Logistics", "Customer operations", "Retail", "Manufacturing", "Technology", "Other"]
 SIZES = ["1–10", "11–50", "51–200", "201–1,000", "1,000+"]
 
-# ──────────────────────────────────────────────────────────── style
-CSS = """
-<style>
-.stApp { background: __BLACK__; color: __TEXT__; }
-.stApp, .stApp p, .stApp li, .stApp label, .stApp input, .stApp textarea, .stApp button {
-  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; }
-.stApp h1, .stApp h2, .stApp h3, .stApp h4 {
-  font-family: Georgia, "Times New Roman", serif; font-weight: 400; color: __TEXT__; letter-spacing: -0.01em; }
-.block-container { padding-top: 2.2rem; padding-bottom: 4rem; max-width: 1180px; }
-#MainMenu, footer, [data-testid="stAppDeployButton"], [data-testid="stDecoration"] { display: none !important; }
-header[data-testid="stHeader"] { background: __BLACK__; }
-.stApp *, .stApp *::before, .stApp *::after { border-radius: 0 !important; }
-.stApp a { color: __CYAN__; text-underline-offset: 3px; }
-
-/* buttons */
-.stButton button, .stDownloadButton button {
-  background: transparent; color: __TEXT__; border: 1px solid __LINE__; box-shadow: none;
-  font-weight: 500; letter-spacing: .01em; }
-.stButton button:hover, .stDownloadButton button:hover { background: __PURPLE__; color: #FFFFFF; border-color: __PURPLE__; }
-.stButton button[kind="primary"], .stButton button[data-testid="stBaseButton-primary"] {
-  background: __PURPLE__; color: #FFFFFF; border-color: __PURPLE__; }
-.stButton button[kind="primary"]:hover, .stButton button[data-testid="stBaseButton-primary"]:hover {
-  background: __CYAN__; border-color: __CYAN__; color: __BLACK__; }
-.stButton button p, .stDownloadButton button p { color: inherit; }
-.stButton button:disabled { opacity: .35; }
-
-/* sidebar */
-section[data-testid="stSidebar"] { background: __PANEL__; border-right: 1px solid __PURPLE__; }
-section[data-testid="stSidebar"] p, section[data-testid="stSidebar"] span,
-section[data-testid="stSidebar"] label, section[data-testid="stSidebar"] div { color: __TEXT__; }
-section[data-testid="stSidebar"] .stButton button {
-  background: transparent !important; border: 0 !important; border-left: 2px solid transparent !important;
-  width: 100%; justify-content: flex-start !important; text-align: left; padding: .35rem .8rem !important;
-  min-height: 0; box-shadow: none !important; }
-section[data-testid="stSidebar"] .stButton button * { justify-content: flex-start !important; text-align: left; }
-section[data-testid="stSidebar"] .stButton button p { color: __TEXT__ !important; }
-section[data-testid="stSidebar"] .stButton button:hover { background: __HOVER__ !important; }
-section[data-testid="stSidebar"] .stButton button[kind="primary"],
-section[data-testid="stSidebar"] .stButton button[data-testid="stBaseButton-primary"] {
-  border-left-color: __CYAN__ !important; background: __HOVER__ !important; }
-
-/* surfaces */
-[data-testid="stVerticalBlockBorderWrapper"] { border-color: __LINE__ !important; }
-[data-testid="stMetricValue"] { font-family: Georgia, "Times New Roman", serif; font-weight: 400; }
-[data-testid="stMetricLabel"] p { text-transform: uppercase; letter-spacing: .1em; font-size: .72rem; color: __MUTED__; }
-.stTabs [role="tab"] { font-weight: 500; }
-/* purple is too dark for text on black, so text accents from Streamlit widgets use cyan */
-.stTabs [role="tab"][aria-selected="true"], .stTabs [role="tab"][aria-selected="true"] *,
-[data-testid="stSliderThumbValue"], [data-testid="stSliderThumbValue"] * { color: __CYAN__; }
-
-/* house classes */
-.co-brand { font-family: Georgia, "Times New Roman", serif; font-size: 1.4rem; letter-spacing: .01em; }
-.co-mark { display: inline-block; width: .55rem; height: .55rem; background: __PURPLE__; margin-right: .55rem; vertical-align: middle; }
-.co-side-meta { font-size: .8rem; opacity: .7; margin: .2rem 0 1.2rem; }
-.co-side-rule { border-top: 1px solid __LINE__; margin: .9rem 0; }
-.co-side-head { font-size: .68rem; letter-spacing: .14em; text-transform: uppercase; opacity: .55; margin: .4rem 0 .3rem .8rem; }
-.co-eyebrow { font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; color: __CYAN__; font-weight: 600; margin-bottom: .2rem; }
-.co-h { font-family: Georgia, "Times New Roman", serif; font-size: 2rem; font-weight: 400; margin: 0 0 .3rem; line-height: 1.15; }
-.co-sub { color: __SOFT__; font-size: 1rem; margin: 0 0 1.2rem; max-width: 46rem; }
-.co-hero { font-family: Georgia, "Times New Roman", serif; font-size: 3.3rem; line-height: 1.06; letter-spacing: -0.02em; margin: .6rem 0 1.1rem; }
-.co-lead { font-size: 1.12rem; max-width: 40rem; color: __SOFT__; margin-bottom: 1.4rem; }
-.co-rule { border-top: 1px solid __PURPLE__; margin: 2rem 0 1.2rem; }
-.co-hair { border-top: 1px solid __HAIR__; margin: .9rem 0; }
-.co-muted { color: __MUTED__; font-size: .9rem; }
-.co-small { font-size: .82rem; color: __MUTED__; }
-.co-title { font-family: Georgia, "Times New Roman", serif; font-size: 1.3rem; margin-bottom: .15rem; }
-.co-meta { font-size: .92rem; margin: .25rem 0; }
-.co-label { font-size: .72rem; letter-spacing: .1em; text-transform: uppercase; font-weight: 600; }
-.co-ok { color: __CYAN__; }
-.co-warn { color: #F5A524; }
-.co-line { font-size: .9rem; margin: .12rem 0; }
-.co-mono { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: .8rem; color: __SOFT__; }
-.co-pre { font-size: .9rem; border-left: 1px solid __LINE__; padding: .1rem 0 .1rem .8rem; margin: .2rem 0 1rem; line-height: 1.5; }
-.co-curveball { border-left: 3px solid __PURPLE__; padding: .2rem 0 .2rem 1rem; margin: .3rem 0 1.2rem; }
-.co-timer { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 1.7rem; letter-spacing: .02em; color: __CYAN__; }
-.co-money { font-family: Georgia, "Times New Roman", serif; font-size: 1.5rem; }
-.co-flash { border-left: 3px solid __CYAN__; background: __PANEL__; padding: .65rem .95rem; margin: 0 0 1.2rem; font-size: .95rem; }
-.co-flash.err { border-left-color: #F0507A; }
-.co-sim { font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; color: __MUTED__; }
-.co-table { width: 100%; border-collapse: collapse; font-size: .92rem; margin: .4rem 0 1rem; }
-.co-table th { text-align: left; font-weight: 600; border-bottom: 1px solid __PURPLE__; padding: .5rem .45rem; }
-.co-table td { border-bottom: 1px solid __HAIR__; padding: .55rem .45rem; vertical-align: top; }
-.co-num { font-family: Georgia, "Times New Roman", serif; font-size: 1.6rem; color: __CYAN__; }
-.co-price { font-family: Georgia, "Times New Roman", serif; font-size: 1.8rem; margin: .2rem 0 .6rem; }
-.co-right { text-align: right; }
-</style>
-"""
-for _token, _value in {
-    "__BLACK__": BLACK, "__PURPLE__": PURPLE, "__CYAN__": CYAN,
-    "__TEXT__": "#F5F5F7",    # main text
-    "__SOFT__": "#C9C9D1",    # secondary text
-    "__MUTED__": "#9A9AA6",   # small / muted text
-    "__PANEL__": "#0B0B10",   # sidebar, flash messages
-    "__HOVER__": "#1A1A24",   # sidebar hover / active item
-    "__LINE__": "#3A3A48",    # borders
-    "__HAIR__": "#22222C",    # faint dividers
-}.items():
-    CSS = CSS.replace(_token, _value)
-
 
 # ──────────────────────────────────────────────────────────── small helpers
 def utcnow() -> datetime:
@@ -249,11 +148,9 @@ def hair() -> None:
 
 
 def header(title: str, sub: str | None = None, eyebrow: str | None = None) -> None:
-    if eyebrow:
-        md(f'<div class="co-eyebrow">{esc(eyebrow)}</div>')
-    md(f'<div class="co-h">{esc(title)}</div>')
-    if sub:
-        md(f'<p class="co-sub">{esc(sub)}</p>')
+    kicker = f'<div class="co-eyebrow">{esc(eyebrow)}</div>' if eyebrow else ''
+    description = f'<p class="co-sub">{esc(sub)}</p>' if sub else ''
+    md(f'<div class="page-head">{kicker}<h1 class="co-h">{esc(title)}</h1>{description}</div>')
 
 
 def label(text: str, ok: bool = True) -> str:
@@ -567,6 +464,8 @@ def show_flash() -> None:
 
 
 def go(page: str, **state) -> None:
+    if page not in {"signin", "signup", "onboarding"}:
+        st.session_state.pop("requested_job", None)
     st.session_state["page"] = page
     for k, v in state.items():
         st.session_state[k] = v
@@ -772,11 +671,10 @@ def demo_login(email: str) -> None:
     u = db["users"][email]
     st.session_state["user"] = email
     if u["role"] == "candidate":
-        go("c_overview")
+        enter_candidate()
     else:
         st.session_state["company"] = u["companies"][0]
         go("e_overview")
-    flash(f"Signed in as {u['name']} (demo account).")
 
 
 def signin_cb() -> None:
@@ -791,7 +689,7 @@ def signin_cb() -> None:
     if not u["onboarded"]:
         go("onboarding")
     elif u["role"] == "candidate":
-        go("c_overview")
+        enter_candidate()
     else:
         ss["company"] = u["companies"][0] if u["companies"] else None
         go("e_overview")
@@ -848,7 +746,7 @@ def onboarding_candidate_cb() -> None:
     u["prefs"] = {"categories": ss.get("ob_categories", []), "employment": ss.get("ob_employment", []),
                   "salary_min": smin, "salary_max": smax, "availability": ss.get("ob_avail", "Immediately"),
                   "portfolio": ss.get("ob_portfolio", "").strip()}
-    go("c_overview")
+    enter_candidate()
     flash("Your profile is ready. Optional details can be added any time under Profile.")
 
 
@@ -1612,70 +1510,89 @@ def sprint_builder_cb() -> None:
 
 # ──────────────────────────────────────────────────────────── shared components
 def brand() -> None:
-    md('<div class="co-brand"><span class="co-mark"></span>Carryover</div>')
+    md('<div class="co-brand">Carryover</div>')
+
+
+PUBLIC = [("explore", "Explore jobs"), ("guide", "How it works"), ("verify", "Verify a card")]
 
 
 def topbar() -> None:
-    a, b, c, d = st.columns([5, 1.2, 1, 1.3])
-    with a:
-        brand()
-    b.button("Explore Jobs", key="top_explore", on_click=go, args=("explore",))
-    c.button("Sign in", key="top_signin", on_click=go, args=("signin",))
-    d.button("Create account", key="top_signup", type="primary", on_click=go, args=("signup",))
-    md('<div style="height:1.6rem"></div>')
+    with st.container(key="mast", horizontal=True, vertical_alignment="center", gap=None):
+        st.button("Carryover", key="nav_landing", on_click=go, args=("landing",))
+        for slug, title in PUBLIC:
+            st.button(title, key=f"nav_{slug}", on_click=go, args=(slug,))
+        st.button("Sign in", key="nav_signin", on_click=go, args=("signin",))
+        st.button("Get started", key="nav_signup", type="primary", on_click=go, args=("signup",))
+        with st.popover("Menu", key="mobilemenu"):
+            for slug, title in PUBLIC + [("signup", "Get started")]:
+                st.button(title, key=f"mobile_{slug}", width="stretch", on_click=go, args=(slug,))
+
+
+def sprint_offer(db, job):
+    sprint = db["sprints"].get(job.get("sprint_id"))
+    if sprint and sprint["funding"] == "FUNDED" and sprint_seats_left(db, sprint):
+        return sprint
+    return None
+
+
+def public_card(db, job):
+    firm = db["companies"][job["company_id"]]
+    sprint = sprint_offer(db, job)
+    note = "Proof Card accepted" if job["accepted_assessments"] else "Direct application"
+    if sprint:
+        note = f'${sprint["stipend"]:,} paid sprint'
+    with st.container(key="listing_" + job["id"], border=True):
+        md(job_heading(firm, job) + f'<div class="role-pay">{esc(salary(job))}</div>'
+           f'<div class="role-note {"funded" if sprint else ""}">{esc(note)}</div>')
+        st.button("View job", key="ex_" + job["id"], on_click=go, args=("opening",), kwargs={"job_id": job["id"]})
+
+
+def listings(db, jobs):
+    if not jobs:
+        st.info("No open roles match right now.")
+        return
+    for start in range(0, len(jobs), 3):
+        with st.container(key=f"grid_{start}"):
+            for col, job in zip(st.columns(3), jobs[start:start + 3]):
+                with col:
+                    public_card(db, job)
 
 
 def job_card(db, job, comp, prefix: str, email=None) -> None:
-    c = db["companies"][job["company_id"]]
-    with st.container(border=True):
-        left, right = st.columns([3, 2], gap="large")
-        with left:
-            md(f'<div class="co-title">{esc(job["title"])}</div>')
-            md(f'<div class="co-muted">{esc(c["name"])} · {esc(employer_badge(c))}</div>')
-            md(f'<div class="co-meta">{esc(salary(job))}<br>{esc(job["location"])} · {esc(job["work_mode"])} '
-               f'· {esc(job["employment_type"])}</div>')
-        with right:
-            if comp:
-                ok = comp["status"] in ("READY_TO_APPLY", "SPRINT_REQUIRED")
-                md(label(LABELS[comp["status"]], ok))
-                for m in comp["met"][:2]:
-                    md(f'<div class="co-line">✓ {esc(m)}</div>')
-                if comp["sprint"]:
-                    md(f'<div class="co-line">Paid sprint · {esc(money(comp["sprint"]["stipend"]))} guaranteed</div>')
-                for m in comp["missing"][:2]:
-                    md(f'<div class="co-line co-muted">– {esc(m)}</div>')
-            md(f'<div class="co-small" style="margin-top:.5rem">Application deadline {fmt_d(job["application_deadline"])}'
-               f' · Decision by {fmt_d(job["decision_deadline"])}</div>')
-        b1, b2, _ = st.columns([1.3, 1, 3])
-        b1.button("View Opportunity", key=f"{prefix}_view_{job['id']}", on_click=go, args=("c_job",),
-                  kwargs={"job_id": job["id"]})
-        if email:
-            applied = existing_app(db, job["id"], email)
-            if applied:
-                b2.markdown(f'<div class="co-small" style="padding-top:.55rem">{esc(STATUS_LABEL[applied["status"]])}</div>',
-                            unsafe_allow_html=True)
-            else:
-                b2.button("Apply", key=f"{prefix}_apply_{job['id']}", type="primary", on_click=go, args=("c_job",),
-                          kwargs={"job_id": job["id"]})
+    with st.container(border=True, key=f"opportunity_{prefix}_{job['id']}"):
+        md(job_heading(db["companies"][job["company_id"]], job) +
+           f'<div class="role-pay">{esc(salary(job))}</div>')
+        if comp:
+            ok = comp["status"] in ("READY_TO_APPLY", "SPRINT_REQUIRED")
+            details = list(comp["met"][:2])
+            if comp["sprint"]:
+                details.insert(0, f'{money(comp["sprint"]["stipend"])} stipend')
+            md(label(LABELS[comp["status"]], ok) + ''.join(
+                f'<div class="co-line">{esc(line)}</div>' for line in details + comp["missing"][:2]))
+        md(f'<div class="co-small">Apply by {fmt_d(job["application_deadline"])} · Decision by '
+           f'{fmt_d(job["decision_deadline"])}</div>')
+        with st.container(horizontal=True, vertical_alignment="center"):
+            st.button("View opportunity", key=f"{prefix}_view_{job['id']}", on_click=go, args=("c_job",),
+                      kwargs={"job_id": job["id"]})
+            if email:
+                applied = existing_app(db, job["id"], email)
+                if applied:
+                    md(label(STATUS_LABEL[applied["status"]]))
+                else:
+                    st.button("Apply", key=f"{prefix}_apply_{job['id']}", type="primary", on_click=go,
+                              args=("c_job",), kwargs={"job_id": job["id"]})
 
 
 def card_body(db, card) -> None:
     """Recipient-safe Proof Card. Never includes hiring outcomes."""
-    top = st.columns([3, 1])
-    top[0].markdown('<div class="co-eyebrow">Carryover · Proof Card</div>', unsafe_allow_html=True)
-    status = "Verified ✓" if card["verification_status"] == "Verified" else card["verification_status"]
-    top[1].markdown(f'<div class="co-label co-ok co-right">{esc(status)}</div>', unsafe_allow_html=True)
-    md(f'<div class="co-title" style="font-size:1.45rem">{esc(card["title"])}</div>')
-    a, b = st.columns(2, gap="large")
-    with a:
-        md('<div class="co-label">Skills demonstrated</div>')
-        md("".join(f'<div class="co-line">✓ {esc(s)}</div>' for s in card["skills"]))
-    with b:
-        md('<div class="co-label">Verified evidence</div>')
-        md(f'<div class="co-line">{esc(card["evidence_summary"])}</div>')
-    hair()
-    md(f'<div class="co-mono">{esc(card["id"])} · Assessment: {esc(card["assessment"])} · Reviewer: '
-       f'{esc(card["reviewer"])} · Issued {fmt_d(card["issued_at"])} · Expires {fmt_d(card["expires_at"])}</div>')
+    chips = ''.join(f'<span>{esc(skill)}</span>' for skill in card["skills"])
+    md(f'<article class="proof"><div class="proof-header"><b>Carryover</b>Proof Card'
+       f'<span>{esc(card["verification_status"])}</span></div>'
+       f'<div class="proof-title">{esc(card["title"])}</div><div class="proof-skills">{chips}</div>'
+       f'<div class="proof-summary">{esc(card["evidence_summary"])}</div>'
+       f'<div class="proof-record"><b>{esc(card["assessment"])}</b> · {esc(card["reviewer"])}<br>'
+       f'Issued {fmt_d(card["issued_at"])} · Expires {fmt_d(card["expires_at"])}</div>'
+       f'<div class="co-mono">{esc(card["id"])}</div></article>')
 
 
 def rubric_table(rows, with_scores=False) -> str:
@@ -1700,46 +1617,58 @@ def card_summary_text(db, card) -> str:
 
 
 # ──────────────────────────────────────────────────────────── public pages
-def page_landing(db) -> None:
-    topbar()
-    md('<div class="co-eyebrow">Evidence-based hiring</div>')
-    md('<div class="co-hero">You didn’t get the job.<br>You shouldn’t lose the work.</div>')
-    md('<p class="co-lead">Complete paid hiring challenges, prove your skills, and reuse your work across multiple '
-       'employers. No endless assessments. No performative networking.</p>')
-    a, b, _ = st.columns([1.4, 1.2, 5])
-    a.button("Find Opportunities", key="hero_find", type="primary", on_click=go_signup, args=("candidate",))
-    b.button("Start Hiring", key="hero_hire", on_click=go_signup, args=("employer",))
+def demo_controls():
+    with st.container(key="tryout", horizontal=True, vertical_alignment="center"):
+        md('<div class="try-label"><b>Try the demo</b> &nbsp; Fictional companies and simulated payments.</div>')
+        st.button("Demo candidate", key="demo_candidate", on_click=demo_login, args=("candidate@carryover.demo",))
+        st.button("Demo employer", key="demo_employer", on_click=demo_login, args=("employer@carryover.demo",))
 
-    rule()
-    left, right = st.columns([2, 3], gap="large")
-    with left:
-        md('<div class="co-eyebrow">The Proof Card</div>')
-        st.markdown("### Evidence that outlives a single application")
-        st.write("Every reviewed sprint produces a Proof Card: the skills you demonstrated, the rubric you were "
-                 "scored against, and what you actually did. Other employers who accept the same assessment can "
-                 "hire you on it directly. They never see why another company said no.")
-    with right:
-        sample = {"id": "PC-SAMPLE0001", "title": "Logistics & Dispatch Planning", "verification_status": "Verified",
-                  "skills": ["Route optimization", "Time management", "Customer communication",
-                             "Operational prioritization"],
-                  "evidence_summary": ("Prioritised a refrigerated delivery after an unexpected driver absence and "
-                                       "told affected customers about delays before they happened."),
-                  "assessment": "Dispatch Sprint v1", "reviewer": "Verified employer",
-                  "issued_at": utcnow(), "expires_at": utcnow() + timedelta(days=730)}
-        with st.container(border=True):
+
+def page_landing(db) -> None:
+    with st.container(key="cover", gap=None):
+        md('<h1 class="co-hero">Good work<br>travels <em>further.</em></h1>'
+           '<p class="co-lead">Get paid to show what you can do. Turn one hiring challenge into a verified '
+           'Proof Card you can use on your next application.</p>')
+        with st.container(key="actions", horizontal=True, gap="small"):
+            st.button("Find work", key="hero_find", type="primary", on_click=go_signup, args=("candidate",))
+            st.button("I’m hiring", key="hero_hire", on_click=go_signup, args=("employer",))
+    with st.container(key="featured", horizontal=True, vertical_alignment="center"):
+        md('<h2 class="section-title">Featured jobs</h2>')
+        st.button("View all jobs", key="all_roles", on_click=go, args=("explore",))
+    jobs = sorted(active_jobs(db), key=lambda j: (not sprint_offer(db, j), j["application_deadline"]))
+    listings(db, jobs[:3])
+    demo_controls()
+    explainer(db)
+    with st.container(key="endlinks", horizontal=True, vertical_alignment="center"):
+        st.button("How it works", key="read_guide", on_click=go, args=("guide",))
+        st.button("Verify a Proof Card", key="check_proof", on_click=go, args=("verify",))
+        st.button("Explore jobs", key="cta_explore", on_click=go, args=("explore",))
+
+
+def explainer(db):
+    with st.container(key="story"):
+        left, right = st.columns([1, 1.1], gap="large", vertical_alignment="center")
+        with left:
+            md('<h2 class="section-title">The work stays yours.</h2>'
+               '<p class="co-sub">You shouldn’t have to start from scratch after every interview.</p>')
+            steps = [("Pick a paid sprint", "Check the salary, deadline and stipend before you commit."),
+                     ("Show how you work", "Solve a realistic problem. The employer scores your work without seeing your name."),
+                     ("Keep your Proof Card", "Hired or not, you can reuse your reviewed work with employers who accept the same assessment.")]
+            for i, (title, desc) in enumerate(steps, 1):
+                md(f'<div class="step"><span>0{i}</span><div><b>{title}</b>{desc}</div></div>')
+        with right:
+            sample = {"id": "PC-SAMPLE0001", "title": "Logistics & Dispatch Planning", "verification_status": "Sample",
+                      "skills": db["assessments"]["dispatch-v1"]["skills"],
+                      "evidence_summary": "When a driver called in sick, the dispatcher rerouted eight deliveries, protected the cold shipment and notified customers before the delays.",
+                      "assessment": "Dispatch Sprint v1", "reviewer": "Verified employer",
+                      "issued_at": utcnow(), "expires_at": utcnow() + timedelta(days=730)}
             card_body(db, sample)
 
-    rule()
-    md('<div class="co-eyebrow">How Carryover works</div>')
-    st.markdown("### Four steps. No feed.")
-    steps = [("01", "Find a funded role", "Every listing shows salary, deadlines, and how you will be assessed."),
-             ("02", "Complete a paid sprint", "A standard, time-boxed challenge with a published rubric and a guaranteed stipend."),
-             ("03", "Reviewed blind", "Employers score your work before they know your name, school or history."),
-             ("04", "Keep the evidence", "Selected or not, you leave with a Proof Card you can reuse elsewhere.")]
-    for col, (n, t, d) in zip(st.columns(4, gap="large"), steps):
-        with col:
-            md(f'<div class="co-num">{n}</div><div style="font-weight:600;margin:.3rem 0">{t}</div>'
-               f'<div class="co-muted">{d}</div>')
+
+def page_guide(db):
+    explainer(db)
+    demo_controls()
+
 
     rule()
     md('<div class="co-eyebrow">The difference</div>')
@@ -1802,50 +1731,94 @@ def page_landing(db) -> None:
 
     rule()
     md('<div class="co-hero" style="font-size:2.4rem">On Carryover, the work comes with you.</div>')
-    a, b, _ = st.columns([1.4, 1.2, 5])
+    a, b, _ = st.columns([1.4, 1.3, 4])
     a.button("Create account", key="cta_signup", type="primary", on_click=go, args=("signup",))
     b.button("Explore Jobs", key="cta_explore", on_click=go, args=("explore",))
-    hair()
-    md('<p class="co-small">© 2026 Carryover · Prototype. All companies, candidates and payments shown are fictional '
-       'and simulated.</p>')
 
 
 def page_explore(db) -> None:
-    topbar()
-    header("Explore jobs", "Every listing shows salary, deadlines and how you will be assessed. Sign in to see "
-                           "how your evidence matches.", eyebrow="Public listings")
-    jobs = sorted(active_jobs(db), key=lambda j: j["application_deadline"])
-    if not jobs:
-        st.info("No open listings right now.")
-    for job in jobs:
-        c = db["companies"][job["company_id"]]
-        with st.container(border=True):
-            a, b = st.columns([3, 1])
-            with a:
-                md(f'<div class="co-title">{esc(job["title"])}</div>')
-                md(f'<div class="co-muted">{esc(c["name"])} · {esc(employer_badge(c))}</div>')
-                extra = " · Paid sprint available" if job.get("sprint_id") else ""
-                md(f'<div class="co-meta">{esc(salary(job))} · {esc(job["location"])} · {esc(job["work_mode"])}'
-                   f'{extra}</div>')
-                md(f'<div class="co-small">Apply by {fmt_d(job["application_deadline"])}</div>')
-            b.button("Sign in to apply", key=f"ex_{job['id']}", on_click=go, args=("signin",))
+    header("Explore jobs", "See the salary, hiring deadline and assessment before you apply.")
+    with st.container(key="searchbar"):
+        a, b, c = st.columns([3, 1.3, 1.5], vertical_alignment="center")
+        query = a.text_input("Search jobs", placeholder="Role, company, city or skill", key="browse_q").strip().casefold()
+        mode = b.selectbox("Work mode", ["All", *WORK_MODES], key="browse_mode")
+        sprint_only = c.toggle("Paid sprints only", key="browse_paid")
+    jobs = []
+    for job in active_jobs(db):
+        searchable = [job["title"], job["location"], company_name(db, job["company_id"]),
+                      *job["required_skills"], *job["preferred_skills"]]
+        if query not in ' '.join(searchable).casefold() or mode not in ("All", job["work_mode"]):
+            continue
+        if not sprint_only or sprint_offer(db, job):
+            jobs.append(job)
+    jobs.sort(key=lambda j: j["application_deadline"])
+    md(f'<div class="co-small">{len(jobs)} open job{"s" if len(jobs) != 1 else ""} · Earliest deadline first</div>')
+    listings(db, jobs)
+    demo_controls()
+
+
+def enter_candidate():
+    """Resume the selected opening after sign-in, including first-time onboarding."""
+    jid = st.session_state.pop("requested_job", None)
+    if jid and any(j["id"] == jid for j in active_jobs(get_db())):
+        go("c_job", job_id=jid)
+    else:
+        go("c_overview")
+
+
+def page_opening(db):
+    st.button("← All jobs", key="opening_back", on_click=go, args=("explore",))
+    job = next((j for j in active_jobs(db) if j["id"] == st.session_state.get("job_id")), None)
+    if not job:
+        st.info("This job is no longer open.")
+        return
+    company = db["companies"][job["company_id"]]
+    with st.container(key="opening"):
+        left, right = st.columns([1.6, 1], gap="large")
+        with left:
+            md(job_heading(company, job))
+            st.write(job["description"])
+            if job["responsibilities"]:
+                st.markdown("#### Responsibilities")
+                md('<ul>' + ''.join(f'<li>{esc(r)}</li>' for r in job["responsibilities"]) + '</ul>')
+            requirements = job["required_skills"] + [db["certifications"][c]["name"] for c in job["required_certs"]]
+            if requirements:
+                st.markdown("#### Required skills and credentials")
+                md('<div class="co-meta">' + esc(', '.join(requirements)) + '</div>')
+            sprint = sprint_offer(db, job)
+            if sprint:
+                assessment = db["assessments"][sprint["assessment_id"]]
+                st.markdown("#### Paid sprint")
+                st.write(assessment["scenario"])
+                md(f'<b>{esc(money(sprint["stipend"]))}</b> · {assessment["duration_min"]} minutes · '
+                   f'{sprint_seats_left(db, sprint)} seats left')
+                md(rubric_table(assessment["rubric"]))
+            if job["accepted_assessments"]:
+                names = [db["assessments"][a]["title"] for a in job["accepted_assessments"]]
+                md(f'<div class="co-meta">Accepts Proof Cards for: {esc(", ".join(names))}</div>')
+        with right, st.container(border=True):
+            md(f'<div class="co-title">{esc(salary(job))}</div><div class="co-meta">'
+               f'Apply by {fmt_d(job["application_deadline"])}<br>Decision by {fmt_d(job["decision_deadline"])}</div>')
+            st.button("Sign in to apply", key="apply_public", type="primary", width="stretch", on_click=go,
+                      args=("signin",), kwargs={"requested_job": job["id"]})
+            md(f'<div class="co-small">{esc(employer_badge(company))}<br>{esc(response_history(company))}</div>')
 
 
 def page_signin(db) -> None:
-    topbar()
-    left, right = st.columns([2, 2], gap="large")
+    left, right = st.columns([1, 1], gap="large")
     with left:
         header("Sign in", eyebrow="Welcome back")
         st.text_input("Email", key="si_email")
         st.text_input("Password", type="password", key="si_pw")
-        a, b = st.columns(2)
-        a.button("Sign in", key="si_submit", type="primary", on_click=signin_cb)
-        b.button("Create an account", key="si_to_signup", on_click=go, args=("signup",))
-    with right:
+        with st.container(horizontal=True):
+            st.button("Sign in", key="si_submit", type="primary", on_click=signin_cb)
+            st.button("Create an account", key="si_to_signup", on_click=go, args=("signup",))
+    with right, st.container(key="account"):
         md('<div class="co-eyebrow">Demo accounts</div>')
         st.markdown("### Try both sides")
-        md('<p class="co-muted">Password for both: <span class="co-mono">demo1234</span><br>'
-           'candidate@carryover.demo<br>employer@carryover.demo</p>')
+        md('<p class="co-muted">Explore the full hiring process with sample accounts. All companies and payments are fictional.</p>')
+
+
         st.button("Continue as demo candidate", key="si_demo_candidate", on_click=demo_login,
                   args=("candidate@carryover.demo",))
         st.button("Continue as demo employer", key="si_demo_employer", on_click=demo_login,
@@ -1853,8 +1826,7 @@ def page_signin(db) -> None:
 
 
 def page_signup(db) -> None:
-    topbar()
-    left, right = st.columns([2, 2], gap="large")
+    left, right = st.columns([1, 1], gap="large")
     with left:
         header("Create your account", "About a minute. Optional details can be added later.", eyebrow="Sign up")
         st.selectbox("What brings you to Carryover?", ["I'm looking for work", "I'm looking to hire"], key="su_role")
@@ -1862,10 +1834,10 @@ def page_signup(db) -> None:
         st.text_input("Email", key="su_email")
         st.text_input("Password", type="password", key="su_pw", help="At least 8 characters.")
         st.text_input("Confirm password", type="password", key="su_pw2")
-        a, b = st.columns(2)
-        a.button("Create account", key="su_submit", type="primary", on_click=signup_cb)
-        b.button("I already have an account", key="su_to_signin", on_click=go, args=("signin",))
-    with right:
+        with st.container(horizontal=True):
+            st.button("Create account", key="su_submit", type="primary", on_click=signup_cb)
+            st.button("I already have an account", key="su_to_signin", on_click=go, args=("signin",))
+    with right, st.container(key="account"):
         md('<div class="co-eyebrow">What you agree to</div>')
         for x in ["No public feed, followers or likes.", "Candidates are never charged to apply or to sit a sprint.",
                   "Your evidence is shared only when you choose.", "This prototype stores data on this computer only."]:
@@ -1873,7 +1845,6 @@ def page_signup(db) -> None:
 
 
 def page_verify(db) -> None:
-    topbar()
     header("Verify a Proof Card", "Enter the verification code a candidate shared with you.", eyebrow="Verification")
     col, _ = st.columns([2, 3])
     code = col.text_input("Verification code", key="vf_code")
@@ -1947,10 +1918,9 @@ def page_c_overview(db, u) -> None:
     rule()
     left, right = st.columns([3, 2], gap="large")
     with left:
-        st.markdown("### Active sprints")
         active = [p for p in db["participants"].values() if p["candidate"] == email and p["status"] in ("ENROLLED", "STARTED")]
-        if not active:
-            md('<p class="co-muted">No active sprints. Paid sprints are listed under Opportunities.</p>')
+        if active:
+            st.markdown("### Active sprints")
         for p in active:
             s = db["sprints"][p["sprint_id"]]
             a = db["assessments"][s["assessment_id"]]
@@ -1994,6 +1964,12 @@ def page_c_overview(db, u) -> None:
         st.markdown("### My applications")
         if not apps:
             md('<p class="co-muted">No applications yet.</p>')
+            with st.container(key="starttip"):
+                md('<div class="co-title">Your first Proof Card</div>'
+                   '<div class="co-muted">Pick a paid sprint and submit your work for blind review. '
+                   'You keep the card even if the employer picks someone else.</div>')
+                st.button("Browse paid sprints", key="browse_sprints", on_click=go, args=("c_opps",),
+                          kwargs={"f_match": LABELS["SPRINT_REQUIRED"], "opp_page": 0})
         for app in sorted(apps, key=lambda a: a["applied_at"], reverse=True):
             job = db["jobs"][app["job_id"]]
             md(f'<div class="co-line" style="margin-top:.6rem"><b>{esc(job["title"])}</b> · '
@@ -2015,13 +1991,13 @@ def opp_page_cb(delta: int) -> None:
 def page_c_opps(db, u) -> None:
     email = u["email"]
     header("Opportunities", "Every role lists salary, deadlines and exactly how you will be assessed. Matching is "
-           "based only on published requirements.", eyebrow="Opportunities")
+           "based only on published requirements.", eyebrow="Job board")
     f = st.columns([3, 2, 2, 2])
     q = f[0].text_input("Search", key="f_q", placeholder="Title, company or skill", on_change=reset_opp_page)
     modes = f[1].multiselect("Work mode", WORK_MODES, key="f_mode", on_change=reset_opp_page)
     types = f[2].multiselect("Employment type", EMPLOYMENT, key="f_type", on_change=reset_opp_page)
     match = f[3].selectbox("Match", ["All"] + list(LABELS.values()), key="f_match", on_change=reset_opp_page)
-    g = st.columns([2, 2, 2, 3])
+    g = st.columns([3, 2, 2])
     min_sal = g[0].number_input("Minimum salary (CAD)", min_value=0, step=5000, key="f_sal", on_change=reset_opp_page)
     industries = sorted({db["companies"][j["company_id"]]["industry"] for j in db["jobs"].values()})
     industry = g[1].selectbox("Industry", ["All"] + industries, key="f_ind", on_change=reset_opp_page)
@@ -2640,7 +2616,7 @@ def company_apps(db, cid):
 
 
 def page_e_overview(db, u, co) -> None:
-    header(co["name"], f"{employer_badge(co)} · {response_history(co)}", eyebrow="Employer overview")
+    header(co["name"], f"{employer_badge(co).split(' · ')[0]} · {response_history(co)}", eyebrow="Employer overview")
     jobs = [j for j in db["jobs"].values() if j["company_id"] == co["id"]]
     live = [j for j in jobs if j in active_jobs(db)]
     sprints = [s for s in db["sprints"].values() if s["company_id"] == co["id"]]
@@ -2661,10 +2637,10 @@ def page_e_overview(db, u, co) -> None:
     m[2].metric("Sprint funding (simulated)", money(spend))
     m[3].metric("Decisions on time", f"{co['on_time']} / {co['decisions']}" if co["decisions"] else "New")
     md('<div style="height:.8rem"></div>')
-    a, b, c, _ = st.columns([1.5, 1.5, 1.6, 3])
-    a.button("Create Job Listing", key="eo_create", type="primary", on_click=wizard_start, args=(False,))
-    b.button("Launch Paid Sprint", key="eo_sprint", on_click=wizard_start, args=(True,))
-    c.button("Review Candidates", key="eo_review", on_click=go, args=("e_candidates",))
+    with st.container(horizontal=True):
+        st.button("Create job listing", key="eo_create", type="primary", on_click=wizard_start, args=(False,))
+        st.button("Launch paid sprint", key="eo_sprint", on_click=wizard_start, args=(True,))
+        st.button("Review candidates", key="eo_review", on_click=go, args=("e_candidates",))
     rule()
     left, right = st.columns(2, gap="large")
     with left:
@@ -3104,46 +3080,49 @@ CAND_SECOND = [("c_profile", "Profile"), ("c_certs", "Certifications"), ("c_paym
 EMP_MAIN = [("e_overview", "Overview"), ("e_jobs", "Job Listings"), ("e_sprints", "Sprints"),
             ("e_candidates", "Candidates"), ("e_inbox", "Inbox")]
 EMP_SECOND = [("e_company", "Company Profile"), ("e_billing", "Billing")]
-PUBLIC = [("landing", "Home"), ("explore", "Explore Jobs"), ("verify", "Verify a Proof Card"),
-          ("signin", "Sign in"), ("signup", "Create account")]
+
+
 PARENT = {"c_job": "c_opps", "c_sprint": "c_sprints", "e_job_new": "e_jobs"}
 
 
 def nav_buttons(items, page, unread=0) -> None:
+    icons = {"overview": "space_dashboard", "opps": "search", "sprints": "timer", "cards": "style",
+             "inbox": "inbox", "profile": "person", "certs": "verified", "payments": "wallet",
+             "jobs": "work_outline", "candidates": "people", "company": "apartment", "billing": "receipt_long"}
     active = PARENT.get(page, page)
     for key, text in items:
         if key.endswith("inbox") and unread:
             text = f"{text} ({unread})"
-        st.button(text, key=f"nav_{key}", type="primary" if key == active else "secondary", on_click=go, args=(key,))
+        st.button(text, key=f"nav_{key}", icon=f":material/{icons[key[2:]]}:", width="stretch",
+                  type="primary" if key == active else "secondary", on_click=go, args=(key,))
 
 
 def sidebar(db, u, page) -> None:
     with st.sidebar:
         brand()
-        if not u:
-            md('<div class="co-side-meta">Prototype · fictional data</div>')
-            nav_buttons(PUBLIC, page)
-            md('<div class="co-side-rule"></div><div class="co-side-head">Demo accounts</div>')
-            st.button("Demo candidate", key="demo_candidate", on_click=demo_login, args=("candidate@carryover.demo",))
-            st.button("Demo employer", key="demo_employer", on_click=demo_login, args=("employer@carryover.demo",))
-        else:
-            cand = u["role"] == "candidate"
-            md(f'<div class="co-side-meta">{esc(u["name"])} · {"Candidate" if cand else "Employer"}</div>')
-            if u["onboarded"]:
-                to = u["email"] if cand else f"company:{st.session_state.get('company')}"
-                unread = sum(1 for m in db["messages"] if m["to"] == to and not m["read"])
-                nav_buttons(CAND_MAIN if cand else EMP_MAIN, page, unread)
-                md('<div class="co-side-rule"></div>')
-                nav_buttons(CAND_SECOND if cand else EMP_SECOND, page)
+        cand = u["role"] == "candidate"
+        initials = "".join(part[0] for part in u["name"].split()[:2])
+        md(f'<div class="co-side-meta"><b>{esc(initials)}</b><div>{esc(u["name"])}'
+           f'<small>{"Candidate" if cand else "Employer"}</small></div></div>')
+        if not cand and u["onboarded"] and len(u["companies"]) > 1:
+            st.selectbox("Demo company", u["companies"], index=u["companies"].index(st.session_state["company"]),
+                         key="company_pick", on_change=pick_company_cb, format_func=lambda c: db["companies"][c]["name"])
+        if u["onboarded"]:
+            to = u["email"] if cand else f"company:{st.session_state.get('company')}"
+            unread = sum(1 for m in db["messages"] if m["to"] == to and not m["read"])
+            nav_buttons(CAND_MAIN if cand else EMP_MAIN, page, unread)
             md('<div class="co-side-rule"></div>')
-            st.button("Sign out", key="nav_signout", on_click=sign_out)
+            nav_buttons(CAND_SECOND if cand else EMP_SECOND, page)
+        md('<div class="co-side-rule"></div>')
+        st.button("Sign out", key="nav_signout", icon=":material/logout:", on_click=sign_out)
+
+
         md('<div class="co-side-rule"></div>')
         st.button("Reset demo data", key="reset_demo", on_click=reset_demo)
 
 
 def main() -> None:
     ss = st.session_state
-    md(CSS)
     db = get_db()
     release_due_payments(db)
     ss.setdefault("page", "landing")
@@ -3151,7 +3130,7 @@ def main() -> None:
     if ss.get("user") and not u:
         ss["user"] = None
     page = ss["page"]
-    if not u and page not in {"landing", "explore", "signin", "signup", "verify"}:
+    if not u and page not in {"landing", "explore", "opening", "guide", "signin", "signup", "verify"}:
         page = ss["page"] = "landing"
     if u and not u["onboarded"]:
         page = ss["page"] = "onboarding"
@@ -3165,15 +3144,16 @@ def main() -> None:
         if ss.get("company") not in ids:
             ss["company"] = ids[0] if ids else None
         co = db["companies"].get(ss.get("company"))
-    sidebar(db, u, page)
-    if co and len(u["companies"]) > 1:
-        x, y = st.columns([3, 2])
-        y.selectbox("Acting as (demo company switcher)", u["companies"], index=u["companies"].index(co["id"]),
-                    key="company_pick", on_change=pick_company_cb, format_func=lambda c: db["companies"][c]["name"])
+    st.html(styles(page in {"landing", "signin", "signup"}))
+    if u:
+        sidebar(db, u, page)
+    else:
+        topbar()
     show_flash()
     if not u:
         {"landing": page_landing, "explore": page_explore, "signin": page_signin, "signup": page_signup,
-         "verify": page_verify}[page](db)
+         "opening": page_opening, "guide": page_guide, "verify": page_verify}[page](db)
+        md('<div class="colophon"><b>Carryover</b> &nbsp; / &nbsp; Local prototype · Fictional people, companies and payments</div>')
     elif page == "onboarding":
         page_onboarding(db, u)
     elif u["role"] == "candidate":
@@ -3194,6 +3174,12 @@ def main() -> None:
                      "e_sprints": page_e_sprints, "e_candidates": page_e_candidates, "e_company": page_e_company,
                      "e_billing": page_e_billing}
             pages.get(page, page_e_overview)(db, u, co)
+    # Streamlit keeps the previous scroll position on reruns. Only reset it
+    # on navigation, never on form edits or the live countdown fragment.
+    if ss.get("_rendered_page") != page:
+        ss["_rendered_page"] = page
+        st.html("<script>document.querySelector('main')?.scrollTo({top:0,behavior:'instant'})</script>",
+                unsafe_allow_javascript=True)
     save_db()
 
 

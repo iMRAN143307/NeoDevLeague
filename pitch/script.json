@@ -1,0 +1,72 @@
+[
+ {
+  "slide": 1,
+  "title": "Title",
+  "start": "0:00",
+  "end": "0:17",
+  "say": "Think about the last job you applied for and never heard back from. You still did the work: the cover letter, maybe a take-home test. And it just disappeared. We’re Carryover, and we think that’s backwards. One paid audition, more than one shot."
+ },
+ {
+  "slide": 2,
+  "title": "The problem",
+  "start": "0:17",
+  "end": "0:44",
+  "say": "Here’s hiring in Canada right now. StatCan says there are 2.8 unemployed people for every open job, and almost a quarter of them have been looking for over six months. Even when you apply, the job might not be real: Greenhouse found at least one in five US postings are fake or never filled. So five people interview, one gets hired, and four walk away with nothing."
+ },
+ {
+  "slide": 3,
+  "title": "Target: LinkedIn",
+  "start": "0:44",
+  "end": "1:17",
+  "say": "Most of them are on LinkedIn. We pulled its 500 most recent App Store reviews in Canada and the US: 72 percent are one or two stars, and they say the same things. Ghost jobs. A hundred applicants ahead of you. Fifty dollars a month for Premium and still no callback. LinkedIn makes almost 20 billion dollars from engagement, ads and subscriptions. This summer it added a button to report AI slop in its own feed. Fixing hiring just isn’t what pays them."
+ },
+ {
+  "slide": 4,
+  "title": "Carryover",
+  "start": "1:17",
+  "end": "1:42",
+  "say": "Carryover replaces the résumé pile with paid work. An employer posts a Sprint, a short real task, and funds a stipend for every seat up front. Partway through, everyone gets the same Curveball. Employers review blind: no names, no photos, no schools. And every candidate who finishes gets paid and gets a Proof Card they keep, even if they don’t get the job."
+ },
+ {
+  "slide": 5,
+  "title": "Live demo",
+  "start": "1:42",
+  "end": "3:17",
+  "say": "Let me show you. I’m a candidate. This Logistics Coordinator job shows the salary range, a 100-dollar stipend, a decision deadline, and whether this employer actually decides on time. I apply for the paid Sprint and start. I write my delivery plan, and here’s the Curveball: a driver is off sick and a refrigerated order has to arrive before noon. Same twist for everyone. I revise and submit, and Carryover keeps my original plan so the reviewer sees how I adapted. [switch window] Now I’m the employer. Two candidates, Cobalt and Ochre. No names, just work. I score them against the rubric, finalise, and pick Cobalt. [switch window] Back as the candidate: I didn’t get it. But my stipend is paid, and here’s my Proof Card: the work, the score, the feedback, and no mention of a rejection. And here’s the point: Harbourline has an Operations Coordinator opening. I apply with the Proof Card I already have. No new test. That’s the carryover."
+ },
+ {
+  "slide": 6,
+  "title": "Why people switch",
+  "start": "3:17",
+  "end": "3:38",
+  "say": "So why switch? Candidates pay nothing. Instead of 50 dollars a month, they earn about 100 dollars per Sprint and keep the evidence. Employers stop reading hundreds of polished résumés and compare real work, blind. And unlike assessment tools, the result doesn’t sit in one company’s account. It goes with the candidate."
+ },
+ {
+  "slide": 7,
+  "title": "Why now · Market",
+  "start": "3:38",
+  "end": "4:11",
+  "say": "And the timing is right. Since January, Ontario law requires pay ranges on job postings, a statement on whether the job really exists, and an answer to interviewed candidates within 45 days. Carryover is built around exactly that. Our market math is bottom-up: Canada has 528,000 open jobs and about 127,000 employers with 20 or more staff. At our prices, that’s a 110-million-dollar floor in Canada, 38 million in Ontario, and we’re aiming for about 5 percent of Ontario by year three."
+ },
+ {
+  "slide": 8,
+  "title": "Business model",
+  "start": "4:11",
+  "end": "4:33",
+  "say": "How we make money: candidates are always free. Employers pay 19.99 a month per recruiter seat, plus 30 dollars per Sprint seat on top of the stipend. A five-person Sprint costs an employer 650 dollars. 500 goes straight to candidates and 150 to us. After Stripe fees and hosting we keep about 132. That’s 88 percent."
+ },
+ {
+  "slide": 9,
+  "title": "Go-to-market",
+  "start": "4:33",
+  "end": "4:59",
+  "say": "We start in Waterloo Region, with mid-sized employers hiring in logistics, operations and support, and the students and new grads looking for a first shot. Then the rest of Ontario, where the new posting rules give employers a reason to switch. Thirty employers in year one, 800 by year three. That’s about 1.8 million dollars in revenue, and 4 million paid out to candidates."
+ },
+ {
+  "slide": 10,
+  "title": "Close",
+  "start": "4:59",
+  "end": "5:12",
+  "say": "LinkedIn shows who you know. Carryover shows what you can do, and pays you to prove it. Because even when you don’t get the job, you keep the work. Thank you."
+ }
+]

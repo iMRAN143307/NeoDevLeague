@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Carryover — pitch deck</title>
+<style>
+@font-face { font-family: "Newsreader"; src: url(img/newsreader.woff2) format("woff2"); font-weight: 200 800; }
+@font-face { font-family: "Newsreader"; src: url(img/newsreader-italic.woff2) format("woff2"); font-style: italic; font-weight: 200 800; }
+@font-face { font-family: "DM Sans"; src: url(img/dm-sans.woff2) format("woff2"); font-weight: 100 1000; }
+:root {
+  --paper: #000; --panel: #0b0b10; --field: #14141c; --rule: #30303d;
+  --ink: #f5f5f7; --soft: #d0cfd7; --muted: #9d9ca9;
+  --cyan: #22d3ee; --purple: #9b2670; --purple-soft: #c2509a;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: #111; }
+body { font-family: "DM Sans", system-ui, sans-serif; color: var(--ink); }
+.slide {
+  width: 1920px; height: 1080px; position: relative; overflow: hidden;
+  background: var(--paper); padding: 96px 120px 84px; display: flex; flex-direction: column;
+  page-break-after: always; break-after: page;
+}
+.serif { font-family: "Newsreader", Georgia, serif; }
+.eyebrow { font-size: 22px; letter-spacing: .16em; text-transform: uppercase; color: var(--cyan); font-weight: 600; margin-bottom: 22px; }
+h1 { font-family: "Newsreader", Georgia, serif; font-weight: 400; font-size: 76px; line-height: 1.05; letter-spacing: -.015em; max-width: 1500px; }
+h1 em { font-style: italic; color: var(--cyan); }
+h2 { font-family: "Newsreader", Georgia, serif; font-weight: 400; font-size: 40px; line-height: 1.15; }
+p, li { font-size: 28px; line-height: 1.45; color: var(--soft); }
+.muted { color: var(--muted); }
+.src { position: absolute; left: 120px; right: 120px; bottom: 34px; font-size: 15px; color: #6f6e7b; line-height: 1.4; }
+.pagenum { position: absolute; right: 56px; top: 44px; font-size: 18px; color: #55545f; letter-spacing: .08em; }
+.mark { display: inline-flex; align-items: center; gap: 16px; font-family: "Newsreader", Georgia, serif; font-size: 34px; }
+.mark svg { width: 38px; height: 38px; }
+.rule { height: 1px; background: var(--rule); margin: 36px 0; }
+.grow { flex: 1; }
+.row { display: flex; gap: 48px; }
+.col { flex: 1; min-width: 0; }
+
+/* stats */
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; margin-top: 64px; }
+.stat { border-top: 2px solid var(--purple); padding-top: 26px; }
+.stat b { display: block; font-family: "Newsreader", Georgia, serif; font-weight: 400; font-size: 104px; line-height: 1; color: var(--ink); letter-spacing: -.02em; }
+.stat b small { font-size: 52px; }
+.stat p { margin-top: 18px; font-size: 26px; }
+
+/* quotes */
+.quote { border-left: 3px solid var(--cyan); padding: 6px 0 6px 28px; margin-bottom: 30px; }
+.quote q { font-family: "Newsreader", Georgia, serif; font-style: italic; font-size: 31px; line-height: 1.35; color: var(--ink); quotes: "“" "”"; }
+.quote cite { display: block; font-style: normal; font-size: 18px; color: var(--muted); margin-top: 10px; letter-spacing: .02em; }
+.fact { background: var(--panel); border: 1px solid var(--rule); padding: 30px 34px; margin-bottom: 22px; }
+.fact b { font-family: "Newsreader", Georgia, serif; font-weight: 400; font-size: 54px; line-height: 1; color: var(--ink); display: block; margin-bottom: 10px; }
+.fact p { font-size: 23px; }
+#s3 .quote { margin-bottom: 24px; }
+#s3 .quote q { font-size: 29px; }
+#s3 .fact { padding: 24px 30px; margin-bottom: 18px; }
+#s3 .fact b { font-size: 48px; }
+#s3 h1 { font-size: 70px; }
+
+/* steps */
+.steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin-top: 64px; border-top: 1px solid var(--rule); }
+.step { padding: 34px 34px 0 0; border-right: 1px solid var(--rule); margin-right: 34px; }
+.step:last-child { border-right: 0; margin-right: 0; }
+.step .n { font-size: 20px; color: var(--cyan); letter-spacing: .14em; font-weight: 600; }
+.step h2 { margin: 14px 0 16px; font-size: 44px; }
+.step p { font-size: 24px; }
+.banner { margin-top: auto; display: flex; justify-content: space-between; align-items: baseline; border-top: 1px solid var(--rule); padding-top: 30px; }
+.banner .big { font-family: "Newsreader", Georgia, serif; font-style: italic; font-size: 44px; color: var(--ink); }
+.banner .small { font-size: 22px; color: var(--muted); letter-spacing: .04em; }
+
+/* screenshots */
+.shot { border: 1px solid #2c2c38; background: #0b0b10; overflow: hidden; position: relative; }
+.shot img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top left; }
+.shot .cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 18px; background: rgba(0,0,0,.82); font-size: 19px; color: var(--soft); border-top: 1px solid #2c2c38; }
+.shot .cap b { color: var(--cyan); font-weight: 600; margin-right: 8px; }
+
+/* table */
+table.cmp { width: 100%; border-collapse: collapse; margin-top: 44px; }
+.cmp th, .cmp td { text-align: left; padding: 19px 22px; border-bottom: 1px solid var(--rule); font-size: 24px; line-height: 1.3; vertical-align: top; }
+.cmp th { font-size: 19px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.cmp td:first-child { color: var(--muted); width: 22%; font-size: 21px; }
+.cmp td { color: var(--soft); }
+.cmp td.us { color: var(--ink); background: rgba(34,211,238,.06); border-left: 2px solid var(--cyan); }
+.cmp th.us { color: var(--cyan); background: rgba(34,211,238,.06); border-left: 2px solid var(--cyan); }
+.cmp tr.group td { padding-top: 26px; font-size: 18px; letter-spacing: .14em; text-transform: uppercase; color: var(--purple-soft); border-bottom: 0; background: none; border-left: 0; }
+
+/* market */
+.funnel { display: flex; flex-direction: column; gap: 18px; }
+.tier { display: grid; grid-template-columns: 170px 260px 1fr; align-items: center; background: var(--panel); border: 1px solid var(--rule); padding: 24px 30px; }
+.tier .k { font-size: 21px; letter-spacing: .14em; color: var(--cyan); font-weight: 600; }
+.tier .v { font-family: "Newsreader", Georgia, serif; font-size: 66px; line-height: 1; }
+.tier .d { font-size: 21px; color: var(--soft); line-height: 1.4; }
+.tier.som { border-color: var(--purple); background: rgba(155,38,112,.12); }
+.law li { font-size: 24px; margin-bottom: 13px; list-style: none; padding-left: 30px; position: relative; }
+.law li:before { content: ""; position: absolute; left: 0; top: 14px; width: 14px; height: 2px; background: var(--cyan); }
+.law li.gap:before { background: var(--muted); }
+
+/* money */
+.split { display: flex; height: 96px; margin: 26px 0 14px; border: 1px solid var(--rule); }
+.split div { display: flex; align-items: center; padding: 0 24px; font-size: 24px; }
+.ledger { width: 100%; border-collapse: collapse; }
+.ledger td { padding: 13px 0; border-bottom: 1px solid var(--rule); font-size: 24px; color: var(--soft); }
+.ledger td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.ledger tr.total td { color: var(--ink); font-weight: 600; border-bottom: 0; font-size: 28px; padding-top: 18px; }
+.plans { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.plan { background: var(--panel); border: 1px solid var(--rule); padding: 24px 26px; }
+.plan .nm { font-size: 19px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.plan .pr { font-family: "Newsreader", Georgia, serif; font-size: 54px; margin: 8px 0 4px; }
+.plan .pr small { font-family: "DM Sans"; font-size: 20px; color: var(--muted); }
+.plan p { font-size: 20px; }
+.plan.free { border-color: var(--cyan); }
+
+/* projections */
+table.proj { width: 100%; border-collapse: collapse; }
+.proj th, .proj td { padding: 17px 20px; border-bottom: 1px solid var(--rule); font-size: 25px; text-align: right; font-variant-numeric: tabular-nums; }
+.proj th { font-size: 19px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.proj td:first-child, .proj th:first-child { text-align: left; color: var(--muted); font-size: 22px; }
+.proj td { color: var(--soft); }
+.proj tr.hl td { color: var(--ink); font-weight: 600; }
+.proj tr.hl td:not(:first-child) { color: var(--cyan); }
+.path { display: flex; gap: 0; margin-top: 8px; }
+.path div { flex: 1; border-top: 3px solid var(--rule); padding: 18px 24px 0 0; }
+.path div.on { border-top-color: var(--cyan); }
+.path b { display: block; font-size: 19px; letter-spacing: .12em; color: var(--cyan); text-transform: uppercase; margin-bottom: 8px; }
+.path span { font-size: 22px; color: var(--soft); line-height: 1.4; display: block; }
+
+/* title & close */
+.hero-bg { position: absolute; inset: 0; background: url(img/night.webp) center/cover; opacity: .55; }
+.hero-shade { position: absolute; inset: 0; background: linear-gradient(90deg, #000 0%, rgba(0,0,0,.86) 38%, rgba(0,0,0,.2) 100%); }
+.on-top { position: relative; z-index: 1; }
+.demo-grid { display: grid; grid-template-columns: 1.05fr 1fr; gap: 56px; margin-top: 40px; flex: 1; min-height: 0; }
+.demo-list { counter-reset: d; }
+.demo-list li { list-style: none; counter-increment: d; position: relative; padding: 0 0 22px 62px; font-size: 26px; color: var(--soft); }
+.demo-list li:before { content: counter(d); position: absolute; left: 0; top: -2px; width: 40px; height: 40px; border: 1px solid var(--cyan); color: var(--cyan); font-size: 20px; display: flex; align-items: center; justify-content: center; }
+.demo-list li b { color: var(--ink); font-weight: 600; }
+.shots3 { display: grid; grid-template-rows: 1fr 1fr; grid-template-columns: 1fr 1fr; gap: 18px; min-height: 0; }
+.shots3 .shot:first-child { grid-column: 1 / 3; }
+.qa h2 { font-size: 30px; margin-bottom: 8px; color: var(--ink); }
+.qa p { font-size: 21px; margin-bottom: 22px; }
+.refs li { font-size: 17px; line-height: 1.45; color: var(--soft); margin-bottom: 9px; list-style: none; }
+.refs li b { color: var(--ink); font-weight: 600; }
+.refs a { color: var(--cyan); text-decoration: none; }
+</style>
+</head>
+<body>
+
+<!-- 1. Title -->
+<section class="slide" id="s1">
+  <div class="hero-bg"></div><div class="hero-shade"></div>
+  <div class="on-top" style="display:flex;flex-direction:column;height:100%">
+    <div class="mark"><svg viewBox="0 0 40 40" fill="#22d3ee"><path d="M2 31C2 15 14 3 30 3h6v7h-6C18 10 9 19 9 31v6H2zM12 31c0-10 8-18 18-18h6v7h-6c-6 0-11 5-11 11v6h-7zM22 31a8 8 0 0 1 8-8h6v7h-5a2 2 0 0 0-2 2v5h-7z"/></svg>Carryover</div>
+    <div class="grow"></div>
+    <h1 style="font-size:112px;max-width:1150px">One paid audition.<br><em>More than one shot.</em></h1>
+    <p style="font-size:34px;margin-top:34px;max-width:980px">A hiring platform where candidates get paid to prove what they can do — and keep the proof, even when they don’t get the job.</p>
+    <div class="grow"></div>
+    <p class="muted" style="font-size:22px;letter-spacing:.06em">CHCI NEODEV · DECEMBER 2026</p>
+  </div>
+</section>
+
+<!-- 2. Problem -->
+<section class="slide" id="s2">
+  <span class="pagenum">02</span>
+  <div class="eyebrow">The problem</div>
+  <h1>Five people do the interview. One gets hired.<br><em>Four walk away with nothing.</em></h1>
+  <div class="stats">
+    <div class="stat"><b>2.8</b><p>unemployed Canadians for every open job.</p></div>
+    <div class="stat"><b>23.5<small>%</small></b><p>of unemployed Canadians have been searching for 6+ months — up from 17.2% before COVID.</p></div>
+    <div class="stat"><b>1 <small>in</small> 5</b><p>US job postings are fake or never filled.</p></div>
+  </div>
+  <div class="grow"></div>
+  <p style="font-size:30px;color:var(--ink);max-width:1500px">Candidates repeat unpaid take-home tests for every application. Employers sort hundreds of AI-polished résumés. Nobody keeps anything.</p>
+  <div class="src">Sources: Statistics Canada, The Daily — Payroll employment &amp; job vacancies, Sept 2026 (released Nov 26, 2026); Labour Force Survey, Nov 2026 (released Dec 4, 2026). Greenhouse Software 2025 study, as cited in Wikipedia “Ghost job”.</div>
+</section>
+
+<!-- 3. LinkedIn -->
+<section class="slide" id="s3">
+  <span class="pagenum">03</span>
+  <div class="eyebrow">Target: LinkedIn</div>
+  <h1>LinkedIn’s users are already telling it what’s broken.</h1>
+  <div class="row" style="margin-top:52px;flex:1;min-height:0">
+    <div class="col" style="flex:1.25">
+      <div class="quote"><q>Over 100 people clicked apply… It used to be a trusted platform for job search but I guess it is now only another social media.</q><cite>App Store review · Canada · Oct 2026 · 1★</cite></div>
+      <div class="quote"><q>It seems like you apply for jobs that are already filled or do not even exist… paying $40–$45 for a subscription…</q><cite>App Store review · Canada · Aug 2026 · 1★</cite></div>
+      <div class="quote"><q>All the listings are fake, sponsored and ghost jobs. LinkedIn doesn’t seem to bother flagging them anymore.</q><cite>App Store review · Canada · Sept 2026 · 1★</cite></div>
+    </div>
+    <div class="col">
+      <div class="fact"><b>72%</b><p>of LinkedIn’s 500 most recent App Store reviews (Canada + US) are 1 or 2 stars.</p></div>
+      <div class="fact"><b>CA$49.99<span style="font-size:26px">/mo</span></b><p>for Premium Career — job seekers pay to stand out in the pile.</p></div>
+      <div class="fact"><b>$19.8B</b><p>LinkedIn revenue, FY2026 — earned from engagement, ads and subscriptions. In July 2026 it added a button to report “AI slop” in its own feed.</p></div>
+    </div>
+  </div>
+  <div class="src">Apple App Store public review feed, app id 288429040, 250 most recent reviews each for Canada and US (Dec 16, 2025 – Dec 10, 2026); lifetime rating is 4.7 from 90K ratings. Premium price: LinkedIn listing, Canadian App Store. Microsoft FY2026 Annual Report (LinkedIn revenue $19,817M, +11%). Wikipedia, “LinkedIn”.</div>
+</section>
+
+<!-- 4. Solution -->
+<section class="slide" id="s4">
+  <span class="pagenum">04</span>
+  <div class="eyebrow">Carryover</div>
+  <h1>Replace the résumé pile with <em>paid, blind, reusable</em> proof of work.</h1>
+  <div class="steps">
+    <div class="step"><div class="n">01</div><h2>Paid Sprint</h2><p>Employers post a short, real task and fund a stipend for every seat up front. Everyone who submits gets paid.</p></div>
+    <div class="step"><div class="n">02</div><h2>Curveball</h2><p>Mid-task, every candidate gets the same unexpected change. You see how people think when the plan breaks.</p></div>
+    <div class="step"><div class="n">03</div><h2>Blind review</h2><p>No name, photo or school. Identities unlock only by Mutual Reveal — when both sides agree.</p></div>
+    <div class="step"><div class="n">04</div><h2>Proof Card</h2><p>A verified record of the work, score and feedback. The candidate keeps it and reuses it. It never shows a rejection.</p></div>
+  </div>
+  <div class="banner"><span class="big">Even when you don’t get the job, you keep the work.</span><span class="small">NO FEED · NO FOLLOWERS · NO LIKES</span></div>
+</section>
+
+<!-- 5. Demo -->
+<section class="slide" id="s5">
+  <span class="pagenum">05</span>
+  <div class="eyebrow">Live demo</div>
+  <h1>One Sprint, start to finish.</h1>
+  <div class="demo-grid">
+    <ol class="demo-list">
+      <li><b>Candidate</b> opens a Logistics Coordinator job: salary range, $100 stipend, decision deadline, and the employer’s on-time record.</li>
+      <li><b>Starts the Sprint</b> and writes a delivery plan.</li>
+      <li><b>Curveball:</b> a driver is off sick and a refrigerated order must arrive before noon. Revise and submit.</li>
+      <li><b>Employer</b> scores two anonymous candidates against a rubric and picks one.</li>
+      <li><b>Not selected</b> — but the stipend is paid and a Proof Card is issued.</li>
+      <li>Applies to a <b>new company with the same Proof Card</b>. No new test.</li>
+    </ol>
+    <div class="shots3">
+      <div class="shot"><img src="img/06_curveball.png" alt=""><div class="cap"><b>Curveball</b>Plan revised mid-Sprint · the original is preserved for reviewers</div></div>
+      <div class="shot"><img src="img/09_blind_review.png" alt=""><div class="cap"><b>Blind review</b>Work first, identity later</div></div>
+      <div class="shot"><img src="img/13_proof_cards.png" alt=""><div class="cap"><b>Proof Card</b>Kept by the candidate</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 6. Why switch -->
+<section class="slide" id="s6">
+  <span class="pagenum">06</span>
+  <div class="eyebrow">Why people switch</div>
+  <h1>Better for both sides of the table.</h1>
+  <table class="cmp">
+    <tr><th></th><th>LinkedIn</th><th>Assessment tools<br><span style="text-transform:none;letter-spacing:0">(HackerRank, TestGorilla)</span></th><th class="us">Carryover</th></tr>
+    <tr class="group"><td colspan="4">For candidates</td></tr>
+    <tr><td>Cost to stand out</td><td>CA$49.99 / month</td><td>Free, but unpaid hours per test</td><td class="us"><b>$0 — and you’re paid ~$100 per Sprint</b></td></tr>
+    <tr><td>After a rejection</td><td>Nothing</td><td>Result stays in the employer’s account</td><td class="us">A Proof Card you keep and reuse</td></tr>
+    <tr><td>Ghosting</td><td>No deadline</td><td>No deadline</td><td class="us">Promised decision date; stipend releases automatically</td></tr>
+    <tr class="group"><td colspan="4">For employers</td></tr>
+    <tr><td>What you screen</td><td>Hundreds of résumés</td><td>Generic tests</td><td class="us">Real work on your scenario, under a Curveball</td></tr>
+    <tr><td>Bias</td><td>Names, photos, schools up front</td><td>Varies</td><td class="us">Blind until Mutual Reveal</td></tr>
+  </table>
+  <div class="src">LinkedIn Premium Career price from the Canadian App Store listing, Dec 2026. Carryover features as built in the live prototype.</div>
+</section>
+
+<!-- 7. Market -->
+<section class="slide" id="s7">
+  <span class="pagenum">07</span>
+  <div class="eyebrow">Why now · Market</div>
+  <h1>Ontario just made honest hiring the law.</h1>
+  <div class="row" style="margin-top:46px;gap:72px">
+    <div class="col" style="flex:.9">
+      <h2 style="font-size:32px;margin-bottom:24px;color:var(--ink)">Since January 1, 2026, Ontario job postings must:</h2>
+      <ul class="law">
+        <li>show the pay range — spread of $50,000 or less <span class="muted">· built in</span></li>
+        <li>tell interviewed candidates the outcome within 45 days <span class="muted">· enforced deadlines</span></li>
+        <li>say whether a real vacancy exists</li>
+        <li>disclose any AI used to screen applicants</li>
+        <li>let users report fake postings (platforms)</li>
+      </ul>
+      <p class="muted" style="font-size:20px;margin-top:20px">Applies to employers with 25+ employees. The last three are on our next release.</p>
+    </div>
+    <div class="col funnel">
+      <div class="tier"><span class="k">TAM</span><span class="v">$110M</span><span class="d">Canada / yr: 528,100 open jobs × $150 Sprint fee, plus 127,500 employers with 20+ staff × $240 seat</span></div>
+      <div class="tier"><span class="k">SAM</span><span class="v">$38M</span><span class="d">Ontario: ~175,000 open jobs and ~48,900 employers with 20+ staff</span></div>
+      <div class="tier som"><span class="k">SOM</span><span class="v">$1.8M</span><span class="d">Year 3: 800 Ontario employers — about 5% of SAM</span></div>
+      <p class="muted" style="font-size:19px">Conservative floor: each open job counted once a year, although vacancies turn over several times.</p>
+    </div>
+  </div>
+  <div class="src">Ontario Ministry of Labour, “Your guide to the ESA: Requirements related to publicly advertised job postings”. StatCan job vacancies, Sept 2026 (Ontario derived from +5,200 = +3.0%). ISED Key Small Business Statistics 2025 (employer counts by size; Ontario 20–99 estimated from its 38% share).</div>
+</section>
+
+<!-- 8. Business model -->
+<section class="slide" id="s8">
+  <span class="pagenum">08</span>
+  <div class="eyebrow">Business model</div>
+  <h1>Candidates never pay. Employers pay for evidence.</h1>
+  <div class="row" style="margin-top:46px;gap:72px">
+    <div class="col">
+      <div class="plans">
+        <div class="plan free"><div class="nm">Candidate</div><div class="pr">$0</div><p>Apply, sit paid Sprints, keep Proof Cards</p></div>
+        <div class="plan"><div class="nm">Individual Plus</div><div class="pr">$6.99<small> /mo</small></div><p>Alerts, analytics, skill-gap guidance</p></div>
+        <div class="plan"><div class="nm">Recruiter</div><div class="pr">$19.99<small> /mo</small></div><p>Proof Card review, pipelines</p></div>
+        <div class="plan"><div class="nm">Sprint seat</div><div class="pr">$30<small> each</small></div><p>Hosting fee on top of the stipend</p></div>
+      </div>
+      <p class="muted" style="font-size:19px;margin-top:16px">Enterprise Starter: $39.99/mo for shared hiring teams. All prices CAD.</p>
+    </div>
+    <div class="col">
+      <h2 style="font-size:32px;color:var(--ink)">One 5-person Sprint · employer pays $650</h2>
+      <div class="split"><div style="flex:500;background:rgba(34,211,238,.12);color:var(--ink)">$500 → five candidates</div><div style="flex:150;background:rgba(155,38,112,.3);color:var(--ink);justify-content:center">$150 → us</div></div>
+      <table class="ledger">
+        <tr><td>Carryover fee</td><td>$150.00</td></tr>
+        <tr><td>Stripe pre-authorised debit (1% + $0.40, capped)</td><td>−$5.00</td></tr>
+        <tr><td>5 payouts to candidates (0.25% + $0.25)</td><td>−$2.50</td></tr>
+        <tr><td>Stripe Connect, 5 active accounts ($2 each)</td><td>−$10.00</td></tr>
+        <tr><td>Hosting &amp; database (estimate)</td><td>−$0.50</td></tr>
+        <tr class="total"><td>Contribution per Sprint</td><td>$132.00 · 88%</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="src">Prices from the Carryover prototype’s pricing page. Payment costs from stripe.com/en-ca/pricing and /connect/pricing (Dec 2026). If paid by credit card (2.9% + $0.30) margin is ~79%.</div>
+</section>
+
+<!-- 9. GTM + projections -->
+<section class="slide" id="s9">
+  <span class="pagenum">09</span>
+  <div class="eyebrow">Go-to-market</div>
+  <h1>Start in Waterloo Region. Win Ontario.</h1>
+  <div class="path" style="margin-top:44px">
+    <div class="on"><b>Year 1 · First users</b><span>Waterloo Region employers with 25–499 staff hiring logistics, operations and support roles — plus students and new grads looking for a first shot.</span></div>
+    <div class="on"><b>Year 2</b><span>Toronto, Hamilton, London. Lead with the 2026 posting rules: compliance is a reason to switch.</span></div>
+    <div class="on"><b>Year 3</b><span>All of Ontario, then other provinces and US states passing ghost-job laws.</span></div>
+  </div>
+  <table class="proj" style="margin-top:46px">
+    <tr><th></th><th>Year 1</th><th>Year 2</th><th>Year 3</th></tr>
+    <tr><td>Employers</td><td>30</td><td>250</td><td>800</td></tr>
+    <tr><td>Paid Sprints (5 seats)</td><td>180</td><td>2,000</td><td>8,000</td></tr>
+    <tr class="hl"><td>Revenue</td><td>$39K</td><td>$440K</td><td>$1.79M</td></tr>
+    <tr><td>Paid out to candidates</td><td>$90K</td><td>$1.0M</td><td>$4.0M</td></tr>
+  </table>
+  <div class="src">Assumptions: 6 / 8 / 10 Sprints per employer per year; 1 / 1.5 / 2 Recruiter seats per employer; 3% of 2K / 20K / 80K candidates on Individual Plus. Blended gross margin ~89%. Target CAC $400 per employer → payback in about 3 months.</div>
+</section>
+
+<!-- 10. Close -->
+<section class="slide" id="s10">
+  <div class="hero-bg" style="background-image:url(img/trail.webp);opacity:.32"></div><div class="hero-shade"></div>
+  <div class="on-top" style="display:flex;flex-direction:column;height:100%">
+    <div class="mark"><svg viewBox="0 0 40 40" fill="#22d3ee"><path d="M2 31C2 15 14 3 30 3h6v7h-6C18 10 9 19 9 31v6H2zM12 31c0-10 8-18 18-18h6v7h-6c-6 0-11 5-11 11v6h-7zM22 31a8 8 0 0 1 8-8h6v7h-5a2 2 0 0 0-2 2v5h-7z"/></svg>Carryover</div>
+    <div class="grow"></div>
+    <h1 style="font-size:96px;max-width:1300px">LinkedIn shows who you know.<br><em>Carryover shows what you can do.</em></h1>
+    <p style="font-size:34px;margin-top:36px">— and pays you to prove it.</p>
+    <div class="grow"></div>
+    <p class="muted" style="font-size:22px;letter-spacing:.06em">THANK YOU · QUESTIONS</p>
+  </div>
+</section>
+
+<!-- A1. Q&A backup -->
+<section class="slide" id="a1">
+  <span class="pagenum">Q&amp;A</span>
+  <div class="eyebrow">Backup · likely questions</div>
+  <div class="row qa" style="margin-top:16px;gap:72px">
+    <div class="col">
+      <h2>“LinkedIn’s App Store rating is 4.7.”</h2>
+      <p>That’s lifetime, across 90K ratings. We used the 500 most recent written reviews (Dec 2025 – Dec 2026), and we say so on the slide.</p>
+      <h2>“Can’t candidates just use AI?”</h2>
+      <p>No tool reliably detects AI writing, and we don’t claim one. The Curveball arrives mid-task, and we save the plan from before it, so reviewers see how a person adapts.</p>
+      <h2>“Isn’t this free labour?”</h2>
+      <p>The opposite: every seat is funded up front. Sprints use fictional or sanitised scenarios, and employers get the work for evaluation only.</p>
+    </div>
+    <div class="col">
+      <h2>“What if an employer never reviews?”</h2>
+      <p>The stipend releases automatically at the promised decision date, and every employer’s on-time record is public on its listings.</p>
+      <h2>“Why would an employer pay $650?”</h2>
+      <p>It replaces screening calls and first-round interviews with comparable work samples, and it lines up with Ontario’s 2026 posting rules.</p>
+      <h2>“What’s real today vs. next?”</h2>
+      <p>Working now: Sprints, Curveball, blind review, Proof Cards, Mutual Reveal, messaging, decision deadlines. Next: real Stripe payouts (simulated today), vacancy and AI-use statements on listings, and fake-posting reports.</p>
+    </div>
+  </div>
+</section>
+
+<!-- A2. Sources -->
+<section class="slide" id="a2">
+  <span class="pagenum">SOURCES</span>
+  <div class="eyebrow">Sources</div>
+  <ul class="refs" style="margin-top:10px">
+    <li><b>Statistics Canada, The Daily</b> — “Payroll employment, earnings and hours, and job vacancies, September 2026” (Nov 26, 2026): 528,100 vacancies; 2.8 unemployed per vacancy; Ontario +5,200 (+3.0%). <a>www150.statcan.gc.ca/n1/daily-quotidien/261126/dq261126a-eng.htm</a></li>
+    <li><b>Statistics Canada, The Daily</b> — “Labour Force Survey, November 2026” (Dec 4, 2026): unemployment 6.4% (Ontario 7.2%); youth 13.4%; 23.5% long-term unemployed vs 17.2% pre-COVID. <a>www150.statcan.gc.ca/n1/daily-quotidien/261204/dq261204a-eng.htm</a></li>
+    <li><b>Microsoft FY2026 Annual Report</b> — LinkedIn revenue $19,817M (FY25 $17,812M), +11%; 1.3B members. <a>microsoft.com/investor/reports/ar26</a></li>
+    <li><b>Apple App Store public review feed</b> — LinkedIn (id 288429040), 250 most recent reviews each in CA and US; 362 of 500 rated 1–2★. Pulled Dec 12, 2026. <a>itunes.apple.com/ca/rss/customerreviews/id=288429040/json</a></li>
+    <li><b>Apple App Store listing (Canada)</b> — LinkedIn in-app purchases: Premium Career CA$49.99; Premium Business CA$74.99–99.99; lifetime rating 4.7 (90K). <a>apps.apple.com/ca/app/linkedin-network-job-finder/id288429040</a></li>
+    <li><b>Government of Ontario</b> — Your guide to the ESA: Requirements related to publicly advertised job postings (in force Jan 1, 2026). <a>ontario.ca/document/your-guide-employment-standards-act-0/requirements-related-publicly-advertised-job</a></li>
+    <li><b>ISED</b> — Key Small Business Statistics 2025: employer businesses by size and province. <a>ised-isde.canada.ca/site/sme-research-statistics/en/key-small-business-statistics</a></li>
+    <li><b>Stripe Canada pricing</b> — cards 2.9% + CA$0.30; pre-authorised debit 1% + CA$0.40 (CA$5 cap); Connect CA$2 per active account, payouts 0.25% + CA$0.25. <a>stripe.com/en-ca/pricing</a></li>
+    <li><b>Wikipedia</b> — “Ghost job” (Greenhouse 2025 study: at least 1 in 5 US postings fake or never filled); “LinkedIn” (July 2026 “Seems like AI slop” report button). <a>en.wikipedia.org/wiki/Ghost_job</a></li>
+  </ul>
+</section>
+
+</body>
+</html>

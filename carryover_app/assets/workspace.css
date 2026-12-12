@@ -1,5 +1,5 @@
 /* The signed-in workspace. The public trail print stays on the front page. */
-:root{--panel:#fffefa;--canvas:#f4f4ee;--soft:#e7ede3;--accent:#a24524;--seal:#184732;--aim:#f7f1de;--shadow:0 1px 2px #122e2405;--gutter:clamp(16px,3vw,56px)}
+:root{--panel:#FBF8F2;--canvas:#F3EEE3;--soft:#E4E8DE;--accent:#6B7F63;--seal:#111111;--aim:#EDE6D8;--shadow:0 1px 2px #11111105;--gutter:clamp(16px,3vw,56px)}
 .stApp {background:var(--canvas)}
 .stApp [data-testid=stHeader]{display:none}
 .stApp .stMainBlockContainer{max-width:calc(1240px + 2 * var(--gutter));padding:0 var(--gutter) 90px;width:100%}
@@ -19,7 +19,7 @@
 .stApp .st-key-workbar .st-key-wordmark .stButton button p{font:750 1.62rem/1 var(--sans);letter-spacing:-.06em;display:flex;align-items:center;gap:7px}
 .st-key-wordmark p:before{content:"";display:block;width:32px;height:32px;background:var(--logo) center/contain no-repeat}
 .st-key-workbar .stButton [data-testid=stIconMaterial]{font-size:24px;color:inherit}
-.st-key-workbar button strong,.st-key-docktoggle strong{display:inline-grid;place-items:center;background:#bd4428;color:white;letter-spacing:0;min-width:19px;height:19px;font:650 11px/1 var(--sans);border-radius:24px;padding-inline:4px}
+.st-key-workbar button strong,.st-key-docktoggle strong{display:inline-grid;place-items:center;background:#6B7F63;color:white;letter-spacing:0;min-width:19px;height:19px;font:650 11px/1 var(--sans);border-radius:24px;padding-inline:4px}
 .st-key-workbar button strong{position:absolute;top:9px;left:calc(50% + 3px);border:1px solid var(--panel)}
 .st-key-meactions{min-width:215px;padding:4px}.st-key-meactions .person-name{margin:2px 8px 10px}
 .st-key-meactions .stButton button,.stApp .st-key-shortcuts .stButton button{justify-content:flex-start;gap:12px;border:0;padding:8px 10px;color:var(--ink);background:transparent;min-height:42px}
@@ -33,7 +33,7 @@
 .st-key-homegrid .st-key-profilecard{padding:0 0 12px;overflow:hidden}
 .cover-print{width:100%;aspect-ratio:2.9;background:var(--cover-art) center / cover no-repeat}
 .person{padding:0 20px;color:var(--ink);font-size:.91rem;letter-spacing:-.014em}
-.portrait{display:grid;place-items:center;width:78px;height:78px;background:var(--portrait,linear-gradient(#f1cd86,#f1cd86)) center/cover;color:#173324;font:700 1.55rem var(--sans);border:4px solid var(--panel);border-radius:50%;margin:-37px 0 11px;position:relative}
+.portrait{display:grid;place-items:center;width:78px;height:78px;background:var(--portrait,#B7C2AF) center/cover;color:#111111;font:700 1.55rem var(--sans);border:4px solid var(--panel);border-radius:50%;margin:-37px 0 11px;position:relative}
 .person-name{font:670 1.29rem/1.25 var(--sans);letter-spacing:-.038em;color:var(--ink);margin-bottom:5px}
 .person-place{color:var(--muted);font-size:.855rem;margin-top:1px}
 .st-key-homegrid .st-key-shortcuts{padding:10px}
@@ -42,7 +42,7 @@
 .stApp .st-key-homegrid .st-key-myprofile button{margin:7px 0 0}
 .stApp .st-key-homegrid :is(.st-key-myprofile,.st-key-alljobs,.st-key-ov_all_opps,.st-key-yourproof,.st-key-eo_review,.st-key-manage,.st-key-overview_bill) button:hover p{text-decoration:underline;text-underline-offset:4px}
 .stApp .st-key-homegrid .stButton button p{font:580 .89rem/1.4 var(--sans)}
-.st-key-homegrid .st-key-welcome{background:var(--aim) var(--panorama) right bottom / 100% 100% no-repeat;aspect-ratio:2.53;justify-content:center;border-radius:16px;overflow:hidden;padding:20px 5.2%;box-shadow:inset 0 0 0 1px #182f2412;min-height:224px}
+.st-key-homegrid .st-key-welcome{background:var(--aim) var(--panorama) right bottom / auto 100% no-repeat;aspect-ratio:2.53;justify-content:center;border-radius:16px;overflow:hidden;padding:20px 5.2%;box-shadow:inset 0 0 0 1px #11111112;min-height:224px}
 .today{font:650 .71rem/1.4 var(--sans);color:var(--accent);text-transform:uppercase;letter-spacing:.125em}
 .stApp h1.greeting{font:500 clamp(2.1rem,3.35vw,2.96rem)/.99 var(--display);letter-spacing:-.045em;margin:17px 0 21px;max-width:65%}
 .stApp h1.greeting em{font-family:var(--display);font-style:italic;color:var(--pine)}
@@ -73,13 +73,13 @@
 .st-key-ov_all_opps,.st-key-yourproof,.st-key-overview_bill{margin-top:11px}
 .tally{display:flex;justify-content:space-between;gap:4px;color:var(--muted);font-size:.86rem;padding:6px 0;letter-spacing:-.012em}
 .tally b{color:var(--ink);font-weight:600;white-space:nowrap}
-.st-key-homegrid .st-key-proofnote{background:#e7eee2;border-color:#d5e1d0}
+.st-key-homegrid .st-key-proofnote{background:#F3EEE3;border-color:#E9E2D2}
 .proof-desc{font-size:.895rem;line-height:1.55;color:var(--muted)}
 .tiny-cards{width:72px;height:49px;position:relative;margin:6px 0 19px 3px}
-.tiny-cards>*{position:absolute;border-radius:5px;width:56px;height:37px;background:#e6b251;transform:rotate(-14deg)}
-.tiny-cards b{left:11px;top:6px;transform:rotate(9deg);background:#23533e;box-shadow:0 1px 3px #163a2b30}
-.tiny-cards b:before,.tiny-cards b:after{content:"";position:absolute;left:7px;top:8px;width:13px;height:13px;mask:var(--logo) center/contain no-repeat;background:#fff4c8}
-.tiny-cards b:after{mask:none;top:26px;width:30px;height:2px;box-shadow:0 4px #fff4c888}
+.tiny-cards>*{position:absolute;border-radius:5px;width:56px;height:37px;background:#8E9F87;transform:rotate(-14deg)}
+.tiny-cards b{left:11px;top:6px;transform:rotate(9deg);background:#3F4C3A;box-shadow:0 1px 3px #11111130}
+.tiny-cards b:before,.tiny-cards b:after{content:"";position:absolute;left:7px;top:8px;width:13px;height:13px;mask:var(--logo) center/contain no-repeat;background:#E9E2D2}
+.tiny-cards b:after{mask:none;top:26px;width:30px;height:2px;box-shadow:0 4px #E9E2D288}
 .st-key-workbar [data-has-shortcut]{flex-direction:column;gap:3px;align-items:center;overflow:visible}
 .stApp .st-key-me .stPopover button{min-width:66px;gap:2px;padding:0 8px}
 .st-key-me .stPopover button:before,.st-key-docktoggle button:before{content:"";display:block;flex:none;width:28px;height:28px;border-radius:50%;background:var(--portrait,none) center / cover}
@@ -92,10 +92,10 @@
 .st-key-myprofile{padding-left:20px}
 .st-key-homegrid :is(.st-key-feedtitle,.st-key-liveheading,[class*=st-key-jobline_]){flex-wrap:nowrap!important}
 /* Private messages and system notifications */
-.stApp .st-key-dock{position:fixed;right:28px;bottom:0;z-index:88;width:292px;border-radius:14px 14px 0 0;background:var(--panel);box-shadow:0 7px 35px #102a232b;overflow:hidden}
+.stApp .st-key-dock{position:fixed;right:28px;bottom:0;z-index:88;width:292px;border-radius:14px 14px 0 0;background:var(--panel);box-shadow:0 7px 35px #1111112b;overflow:hidden}
 .stApp .st-key-dock:has(.st-key-dockbody){width:370px;border:1px solid var(--rule);border-bottom:0;max-height:calc(100dvh - 90px);overflow-y:auto}
-.stApp .st-key-docktoggle .stButton button{background:var(--seal);color:#fffefa;gap:12px;border:none;border-radius:0;padding:10px 16px;min-height:52px}
-.st-key-docktoggle button:before{background-color:#d4e2d3}
+.stApp .st-key-docktoggle .stButton button{background:var(--seal);color:#FBF8F2;gap:12px;border:none;border-radius:0;padding:10px 16px;min-height:52px}
+.st-key-docktoggle button:before{background-color:#E9E2D2}
 .st-key-docktoggle button [data-has-shortcut]{justify-content:space-between}
 .st-key-docktoggle strong{margin-left:8px}
 .st-key-dockbody{padding:16px}
@@ -123,9 +123,9 @@
 .bubble small{display:block;color:var(--muted);font-size:.75rem;margin-top:5px}
 .bubble.mine small{text-align:right}
 @media(prefers-color-scheme:dark){
- :root{--panel:#101017;--canvas:#06060a;--accent:#ffae89;--seal:#733264;--soft:#182731;--aim:#111321}
+ :root{--panel:#FBF8F2;--canvas:#F3EEE3;--accent:#6B7F63;--seal:#111111;--soft:#E4E8DE;--aim:#EDE6D8}
  .st-key-wordmark p:before{background:var(--pine);mask:var(--logo) center/contain no-repeat}
- .st-key-homegrid .st-key-proofnote{background:#112229;border-color:#254047}
+ .st-key-homegrid .st-key-proofnote{background:#111111;border-color:#111111}
  .st-key-workbar .st-key-f_q input{color:var(--ink)}
  .st-key-workbar .st-key-f_q input::placeholder{color:var(--muted)}
  .st-key-workbar [data-testid=stTextInputIcon]{color:var(--muted)}
@@ -190,7 +190,7 @@
  .st-key-workbar .stButton [data-has-shortcut]>span:first-child,.st-key-workbar .st-key-me button:before{transform:translateY(5px)}
  .st-key-workbar button strong{top:3px;min-width:17px;height:17px;font-size:10px}
  .st-key-homegrid .st-key-welcome{position:relative;background-size:109% auto;background-position:bottom right;min-height:214px;padding:19px 18px 58px;justify-content:flex-start}
- .st-key-homegrid .st-key-welcome:before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,var(--aim) 29%,transparent 43%),linear-gradient(108deg,var(--aim) 7%,transparent 57%);pointer-events:none}
+ .st-key-homegrid .st-key-welcome:before{display:none}
  .st-key-homegrid .st-key-welcome>div{position:relative}
  .stApp h1.greeting{max-width:90%;font-size:1.97rem}
  .today{font-size:.635rem}

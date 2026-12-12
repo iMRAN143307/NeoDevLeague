@@ -24,7 +24,7 @@ def test_bookmarks_alerts_and_global_search(env):
     assert db(env)['messages'][0]['read']
     at.text_input(key='f_q').input('Waterloo').run()
     ok(at)
-    assert {b.key for b in at.button if b.key.startswith('opp_view_')} == {'opp_view_j5'}
+    assert {b.key for b in at.button if b.key.startswith('opp_view_')} == {'opp_view_j5', 'opp_view_j7', 'opp_view_j9'}
     again = new_session()
     click(again, 'demo_candidate')
     click(again, 'mysaved')

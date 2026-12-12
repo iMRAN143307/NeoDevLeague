@@ -25,6 +25,7 @@ import streamlit as st
 
 import storage
 import conversations
+import catalog
 from identity import ASSETS, CHECK, company_mark, job_heading, styles
 
 st.set_page_config(page_title="Carryover · Work-first hiring", page_icon=str(ASSETS / "mark.svg"), layout="wide", initial_sidebar_state="auto")
@@ -56,11 +57,11 @@ P_STATUS = {"ENROLLED": "Enrolled — not started", "STARTED": "In progress", "S
             "EXPIRED": "Expired", "WITHDRAWN": "Withdrawn"}
 LABELS = {"READY_TO_APPLY": "Ready to Apply", "PARTIAL_MATCH": "Partial Match",
           "SPRINT_REQUIRED": "Sprint Available", "CERTIFICATION_REQUIRED": "Certification Required"}
-SKILL_CATALOG = sorted([
+SKILL_CATALOG = sorted(set(catalog.ALL_SKILLS) | {
     "Route planning", "Time management", "Customer communication", "Operational prioritization",
     "Spreadsheet modelling", "Inventory control", "Data analysis", "Written clarity", "Prioritization",
     "Problem-solving", "Customer service", "Scheduling", "Safety compliance", "Team leadership", "SQL",
-])
+})
 FIELDS = [
     # Technology
     "Software Development", "Web & Mobile Development", "Data & Analytics", "AI & Machine Learning",
@@ -185,6 +186,29 @@ def store():
         st.stop()
 
 
+def sync_catalog(db) -> None:
+    """Add new catalogue entries and refresh provider details in previously saved data."""
+    certs = db.setdefault("certifications", {})
+    for cid, entry in catalog.CATALOG.items():
+        certs[cid] = {**certs.get(cid, {}), **entry}
+
+
+def courses_for(db, skills, exclude=()):
+    """Catalogue entries that build any of the given skills, best overlap first."""
+    want = set(skills)
+    hits = [(len(want & set(c.get("skills", []))), c) for c in db["certifications"].values()
+            if c["id"] not in exclude and want & set(c.get("skills", []))]
+    return [c for _, c in sorted(hits, key=lambda h: (-h[0], h[1]["name"]))]
+
+
+def provider_badge(c, size=22) -> str:
+    domain = c.get("provider_domain")
+    icon = (f'<img class="prov-logo" src="{esc(catalog.logo_url(domain))}" alt="" width="{size}" height="{size}">'
+            if domain else "")
+    href = esc(c.get("provider_url") or c.get("url") or "#")
+    return f'<a class="prov" href="{href}" target="_blank" rel="noopener">{icon}<span>{esc(c["issuer"])}</span></a>'
+
+
 def get_db() -> dict:
     """Shared store. Reloads when another session has saved newer data."""
     ss = st.session_state
@@ -205,6 +229,7 @@ def get_db() -> dict:
             db, raw = None, None
         if db is None:
             db = seed()
+        sync_catalog(db)
         ss["_db"], ss["_db_mtime"], ss["_db_saved"] = db, token, raw
     return ss["_db"]
 
@@ -256,35 +281,7 @@ def seed() -> dict:
                                 "payments", "reveals", "interviews", "certifications")}
     db.update(schema=SCHEMA, messages=[], cand_certs=[], corrections=[])
 
-    db["certifications"] = {
-        "forklift": {"id": "forklift", "name": "Lift Truck (Forklift) Operator",
-                     "issuer": "Employer-approved training provider (Ontario)",
-                     "description": "Theory and supervised practical training for operating lift trucks in warehouses.",
-                     "industries": ["Warehousing", "Logistics", "Manufacturing"],
-                     "requirements": ["Classroom theory module", "Supervised practical evaluation",
-                                      "Workplace-specific familiarisation"],
-                     "cost": "$150–$300 CAD (estimate)", "duration": "About 1 day",
-                     "expiry": "Commonly refreshed every 3 years", "url": "https://www.ontario.ca"},
-        "tdg": {"id": "tdg", "name": "Transportation of Dangerous Goods (TDG)",
-                "issuer": "Training provider following Transport Canada requirements",
-                "description": "Handling, documenting and shipping regulated goods by road.",
-                "industries": ["Logistics", "Manufacturing"],
-                "requirements": ["Online or classroom course", "Written test", "Employer-issued certificate"],
-                "cost": "$60–$120 CAD (estimate)", "duration": "Half a day",
-                "expiry": "Typically 36 months", "url": "https://tc.canada.ca"},
-        "first-aid": {"id": "first-aid", "name": "Standard First Aid & CPR", "issuer": "Canadian Red Cross",
-                      "description": "Workplace first aid, CPR and AED use.",
-                      "industries": ["All industries"],
-                      "requirements": ["Two-day course", "Practical skills check"],
-                      "cost": "$120–$180 CAD (estimate)", "duration": "2 days",
-                      "expiry": "3 years", "url": "https://www.redcross.ca"},
-        "whmis": {"id": "whmis", "name": "WHMIS 2015", "issuer": "Canadian Centre for Occupational Health and Safety",
-                   "description": "Workplace hazardous materials information and labelling.",
-                   "industries": ["Warehousing", "Manufacturing", "Retail"],
-                   "requirements": ["Online course", "Knowledge check"],
-                   "cost": "$30–$60 CAD (estimate)", "duration": "2–3 hours",
-                   "expiry": "Employer refresher, usually annual", "url": "https://www.ccohs.ca"},
-    }
+    db["certifications"] = {k: dict(v) for k, v in catalog.CATALOG.items()}
 
     db["assessments"] = {
         "dispatch-v1": {
@@ -351,6 +348,8 @@ def seed() -> dict:
         company("c2", "Harbourline Distribution", "Logistics", "Cambridge, ON", "201–1,000", "Distribution for grocery and pharmacy retailers."),
         company("c3", "Maple Route Supply", "Logistics", "Guelph, ON", "51–200", "Industrial supply and warehousing."),
         company("c4", "Fieldstone Services", "Customer operations", "Waterloo, ON", "11–50", "Outsourced customer support for software companies."),
+        company("c5", "Lakeview Community Health", "Healthcare", "Kitchener, ON", "201–1,000", "Home care and community health services."),
+        company("c6", "Northstar Analytics", "Technology", "Waterloo, ON", "11–50", "Data and IT services for small businesses."),
     ):
         db["companies"][c["id"]] = c
 
@@ -394,6 +393,20 @@ def seed() -> dict:
             "Six-month contract analysing route performance and fleet utilisation.",
             ["Analyse route data", "Recommend schedule changes", "Present findings to operations"],
             ["Route planning", "Operational prioritization"], ["Data analysis"], [], [], ["dispatch-v1"], app_days=11),
+        job("j7", "c6", "Junior Data Analyst", "Waterloo, ON", "Hybrid", "Full-time", 58000, 70000,
+            "Turn client sales and operations data into weekly reports and dashboards.",
+            ["Clean and query client data", "Build weekly dashboards", "Explain findings to non-technical clients"],
+            ["Data analysis", "SQL"], ["Data visualisation", "Statistics", "Excel"], [], ["google-data"], [], app_days=12),
+        job("j8", "c5", "Personal Support Worker", "Kitchener, ON", "On-site", "Part-time", 40000, 46000,
+            "Provide personal care and companionship to clients living at home.",
+            ["Assist with daily living activities", "Record care notes", "Follow infection-control procedures"],
+            ["Patient care", "Infection control"], ["Mental health support"], ["first-aid"], ["psw", "mhfa"], [],
+            app_days=10),
+        job("j9", "c6", "IT Support Technician", "Waterloo, ON", "On-site", "Full-time", 48000, 58000,
+            "First-line support for laptops, accounts and office networks at client sites.",
+            ["Resolve help-desk tickets", "Set up devices and accounts", "Escalate network issues"],
+            ["IT troubleshooting", "Customer service"], ["Networking", "Cybersecurity"], [], ["google-it"], [],
+            app_days=12),
     ):
         db["jobs"][j["id"]] = j
 
@@ -423,7 +436,7 @@ def seed() -> dict:
     db["users"]["employer@carryover.demo"] = {
         "email": "employer@carryover.demo", "role": "employer", "name": "Avery Chen", "salt": salt,
         "pw": hash_pw("demo1234", salt), "onboarded": True, "created": now, "title": "Hiring Manager",
-        "companies": ["c1", "c2", "c3", "c4"],
+        "companies": ["c1", "c2", "c3", "c4", "c5", "c6"],
     }
     # A second (seeded, fictional) participant so blind review has two submissions to compare.
     db["people"]["seed:cobalt"] = {"name": "Sam Okafor", "email": "sam.okafor@example.com", "location": "Waterloo, ON"}
@@ -2239,6 +2252,18 @@ def page_c_job(db, u) -> None:
                                                    for x in job["accepted_assessments"]) or "None required")]
         md('<table class="co-table">' + "".join(f"<tr><td style='width:38%'><b>{a}</b></td><td>{esc(b)}</td></tr>"
                                               for a, b in rows) + "</table>")
+        learn = courses_for(db, job["required_skills"] + job["preferred_skills"],
+                            exclude=job["required_certs"] + job["preferred_certs"])[:4]
+        if learn:
+            st.markdown("#### Courses that build these skills")
+            for lc in learn:
+                x, y = st.columns([5, 1])
+                x.markdown(f'<div class="co-line"><b>{esc(lc["name"])}</b> · {esc(lc["kind"])} · {esc(lc["subject"])}</div>'
+                           f'<div class="co-small">{provider_badge(lc, 16)} · '
+                           f'{esc(", ".join(s for s in lc["skills"] if s in job["required_skills"] + job["preferred_skills"]))}</div>',
+                           unsafe_allow_html=True)
+                y.button("View", key=f"jobcourse_{job['id']}_{lc['id']}", on_click=go, args=("c_certs",),
+                         kwargs={"cert_id": lc["id"]})
         if job.get("sprint_id"):
             s = db["sprints"][job["sprint_id"]]
             a = db["assessments"][s["assessment_id"]]
@@ -2856,23 +2881,40 @@ def page_c_profile(db, u) -> None:
 
 def page_c_certs(db, u) -> None:
     ss = st.session_state
-    header("Certifications", "Find the qualifications employers ask for, then add them to your profile.",
-           eyebrow="Certification discovery")
+    header("Courses & certifications", "Find the courses and qualifications employers ask for, see who offers them, "
+           "and add them to your profile.", eyebrow="Certification discovery")
     certs = db["certifications"]
     left, right = st.columns([2, 3], gap="large")
     with left:
-        q = st.text_input("Search certifications", key="cert_q")
-        for c in certs.values():
-            if q and q.lower() not in (c["name"] + c["issuer"] + " ".join(c["industries"])).lower():
+        q = st.text_input("Search by name, subject, provider or skill", key="cert_q")
+        f1, f2 = st.columns(2)
+        sector = f1.selectbox("Job category", ["All"] + catalog.SECTORS, key="cert_sector")
+        kind = f2.selectbox("Type", ["All", "Course", "Certification"], key="cert_kind")
+        shown = []
+        for c in sorted(certs.values(), key=lambda c: (c.get("kind") != "Course", c["name"])):
+            hay = " ".join([c["name"], c["issuer"], c.get("subject", ""), " ".join(c.get("skills", [])),
+                            " ".join(c.get("sectors", c.get("industries", [])))]).lower()
+            if q and q.lower().strip() not in hay:
                 continue
-            st.button(c["name"], key=f"cert_pick_{c['id']}", type="primary" if ss.get("cert_id") == c["id"] else "secondary",
+            if sector != "All" and sector not in c.get("sectors", c.get("industries", [])):
+                continue
+            if kind != "All" and c.get("kind", "Certification") != kind:
+                continue
+            shown.append(c)
+        md(f'<p class="co-small">{len(shown)} result{"s" if len(shown) != 1 else ""}</p>')
+        if not shown:
+            md('<p class="co-muted">Nothing matches. Try another category or search term.</p>')
+        for c in shown:
+            st.button(f"{c['name']} · {c['issuer']}", key=f"cert_pick_{c['id']}",
+                      type="primary" if ss.get("cert_id") == c["id"] else "secondary",
                       on_click=go, args=("c_certs",), kwargs={"cert_id": c["id"]})
         st.markdown("#### Yours")
         mine = [c for c in db["cand_certs"] if c["candidate"] == u["email"]]
         if not mine:
             md('<p class="co-muted">None added yet.</p>')
         for cc in mine:
-            md(f'<div class="co-line">{esc(certs[cc["cert_id"]]["name"])}</div>'
+            name = certs.get(cc["cert_id"], {}).get("name", cc["cert_id"])
+            md(f'<div class="co-line">{esc(name)}</div>'
                f'<div class="co-small">{esc(cc["status"])} · ref {esc(cc["reference"])}</div>')
             if cc["status"] != "Verified":
                 st.button("Simulate issuer verification (demo)", key=f"ccverify_{cc['id']}",
@@ -2880,26 +2922,46 @@ def page_c_certs(db, u) -> None:
     with right:
         c = certs.get(ss.get("cert_id"))
         if not c:
-            md('<p class="co-muted">Select a certification to see requirements, costs and the roles that need it.</p>')
+            md('<p class="co-muted">Select a course or certification to see who offers it, the skills it builds, '
+               'and the job categories and postings that ask for it.</p>')
             return
-        md(f'<div class="co-eyebrow">{esc(c["issuer"])}</div><div class="co-h" style="font-size:1.6rem">{esc(c["name"])}</div>')
+        md(f'<div class="cert-head">{provider_badge(c, 28)}</div>'
+           f'<div class="co-h" style="font-size:1.6rem">{esc(c["name"])}</div>'
+           f'<div class="cert-tags"><span>{esc(c.get("kind", "Certification"))}</span>'
+           f'<span>{esc(c.get("subject", ""))}</span></div>')
         st.write(c["description"])
-        rows = [("Industries", ", ".join(c["industries"])), ("Requirements", "; ".join(c["requirements"])),
+        sectors = c.get("sectors", c.get("industries", []))
+        rows = [("Subject", c.get("subject", "—")), ("Offered by", c["issuer"]),
+                ("Job categories", ", ".join(sectors)), ("Skills it builds", ", ".join(c.get("skills", [])) or "—"),
+                ("Format", c.get("format", "—")), ("Requirements", "; ".join(c["requirements"])),
                 ("Estimated cost", c["cost"]), ("Estimated time", c["duration"]), ("Expiry", c["expiry"])]
         md('<table class="co-table">' + "".join(f"<tr><td style='width:32%'><b>{a}</b></td><td>{esc(b)}</td></tr>"
                                               for a, b in rows) + "</table>")
-        md(f'<p class="co-small">Estimates only — confirm with the issuer. '
-           f'<a href="{esc(c["url"])}" target="_blank">Visit issuer website ↗</a></p>')
+        md(f'<p class="cert-links"><a href="{esc(c["url"])}" target="_blank" rel="noopener">Go to the course ↗</a>'
+           f'<a href="{esc(c.get("provider_url", c["url"]))}" target="_blank" rel="noopener">'
+           f'Visit {esc(c["issuer"])} ↗</a></p>'
+           f'<p class="co-small">Costs and times are estimates only — confirm with the provider.</p>')
         st.markdown("#### Roles that require it")
         jobs = [j for j in active_jobs(db) if c["id"] in j["required_certs"] + j["preferred_certs"]]
         if not jobs:
-            md('<p class="co-muted">No open roles list this certification right now.</p>')
+            md('<p class="co-muted">No open roles list this as a requirement right now.</p>')
         for j in jobs:
             x, y = st.columns([4, 1])
             need = "Required" if c["id"] in j["required_certs"] else "Preferred"
             x.markdown(f'<div class="co-line">{esc(j["title"])} · {esc(company_name(db, j["company_id"]))} · {need}</div>',
                        unsafe_allow_html=True)
             y.button("View", key=f"certjob_{c['id']}_{j['id']}", on_click=go, args=("c_job",), kwargs={"job_id": j["id"]})
+        builds = [j for j in active_jobs(db) if j not in jobs
+                  and set(c.get("skills", [])) & set(j["required_skills"] + j["preferred_skills"])]
+        if builds:
+            st.markdown("#### Roles asking for skills it builds")
+            for j in builds:
+                x, y = st.columns([4, 1])
+                overlap = [s for s in c["skills"] if s in j["required_skills"] + j["preferred_skills"]]
+                x.markdown(f'<div class="co-line">{esc(j["title"])} · {esc(company_name(db, j["company_id"]))}</div>'
+                           f'<div class="co-small">{esc(", ".join(overlap))}</div>', unsafe_allow_html=True)
+                y.button("View", key=f"certskill_{c['id']}_{j['id']}", on_click=go, args=("c_job",),
+                         kwargs={"job_id": j["id"]})
         st.markdown("#### Add this qualification")
         if any(cc["candidate"] == u["email"] and cc["cert_id"] == c["id"] for cc in db["cand_certs"]):
             md('<p class="co-muted">Already submitted. See status on the left.</p>')

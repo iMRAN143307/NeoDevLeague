@@ -17,7 +17,6 @@ def styles(page, portrait=None):
     css = (ASSETS / 'carryover.css').read_text(encoding='utf-8')
     for name in ('mark.svg', 'dm-sans.woff2', 'newsreader.woff2', 'newsreader-italic.woff2'):
         css = css.replace(f'@{name}@', asset(name))
-    css += (ASSETS / 'night.css').read_text(encoding='utf-8')
     # Only send the artwork needed by the active view, even on widget reruns.
     scenes = {
         'landing': {'trail': 'trail'}, 'signin': {'account-art': 'beacon'},
@@ -27,9 +26,7 @@ def styles(page, portrait=None):
         'c_messages': {'letter': 'airmail'}, 'e_messages': {'letter': 'airmail'},
     }
     for var, scene in scenes.get(page, {}).items():
-        night = 'night' if scene == 'trail' else scene + '-night'
         css += f':root {{ --{var}: url("{asset(scene + ".webp")}"); }}'
-        css += f'@media (prefers-color-scheme: dark) {{ :root {{ --{var}: url("{asset(night + ".webp")}"); }} }}'
     if portrait in ('jordan', 'avery'):
         css += f':root {{ --portrait: url("{asset(portrait + ".webp")}"); }}'
     if page.startswith(('c_', 'e_')):
@@ -39,10 +36,10 @@ def styles(page, portrait=None):
 
 # The four fictional firms have distinct marks; new firms use their own initial.
 MARKS = {
-    'c1': ('#1b3e31', '<path d="M4 28 14 5h7L11 28zM14 28 24 5h6L20 28zM23 28l5-11v11z"/>'),
-    'c2': ('#2047ab', '<path d="M3 10q6-5 13-1t13-1v4q-6 5-13 1T3 14zm0 7q6-5 13-1t13-1v4q-6 5-13 1T3 21zm0 7q6-5 13-1t13-1v3q-6 5-13 1T3 27z"/>'),
-    'c3': ('#a3412b', '<path d="M16 2 21 13 25 9 24 15 30 15 24 23 17 22 17 30 15 30 15 22 8 23 2 15 8 15 7 9 11 13Z"/>'),
-    'c4': ('#eac05e', '<g fill="#462e18">' + ''.join(
+    'c1': ('#111111', '<path d="M4 28 14 5h7L11 28zM14 28 24 5h6L20 28zM23 28l5-11v11z"/>'),
+    'c2': ('#6B7F63', '<path d="M3 10q6-5 13-1t13-1v4q-6 5-13 1T3 14zm0 7q6-5 13-1t13-1v4q-6 5-13 1T3 21zm0 7q6-5 13-1t13-1v3q-6 5-13 1T3 27z"/>'),
+    'c3': ('#3F4C3A', '<path d="M16 2 21 13 25 9 24 15 30 15 24 23 17 22 17 30 15 30 15 22 8 23 2 15 8 15 7 9 11 13Z"/>'),
+    'c4': ('#D8D0BF', '<g fill="#111111">' + ''.join(
         f'<ellipse cx="16" cy="9" rx="3" ry="7" transform="rotate({i*45} 16 16)"/>' for i in range(8)) + '</g>'),
 }
 

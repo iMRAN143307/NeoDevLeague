@@ -5,7 +5,8 @@ REM 260-character path limit hit by Microsoft Store Python), installs the
 REM requirements once, then starts the app.
 setlocal
 cd /d "%~dp0"
-set "VENV=%LOCALAPPDATA%\cvenv"
+REM Not under AppData: Microsoft Store Python silently redirects AppData writes into its own deep folder.
+set "VENV=%USERPROFILE%\cv"
 
 where python >nul 2>nul
 if errorlevel 1 (

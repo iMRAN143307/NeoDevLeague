@@ -28,7 +28,7 @@ streamlit run app.py
 ### Windows
 
 Double-click `run_windows.bat` (or run `.\run_windows.bat` in PowerShell from this folder). It creates a
-Python environment in `%LOCALAPPDATA%\cvenv`, installs the requirements once and starts the app.
+Python environment in `%USERPROFILE%\cv` (e.g. `C:\Users\you\cv`), installs the requirements once and starts the app.
 
 Doing it by hand: use `python -m pip ...` and `python -m streamlit run app.py` (plain `pip`/`streamlit`
 are often not on PATH). If pip fails with *"The filename or extension is too long"*, that is the

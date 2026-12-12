@@ -7,7 +7,7 @@ Run locally:
     streamlit run app.py
 
 Everything in this prototype is fictional: companies, candidates and payments.
-No real money moves. Data is stored in a local JSON file next to this script.
+No real money moves. Postgres when configured, otherwise local JSON and SQLite.
 """
 from __future__ import annotations
 
@@ -24,7 +24,8 @@ from pathlib import Path
 import streamlit as st
 
 import storage
-from identity import ASSETS, job_heading, styles
+import conversations
+from identity import ASSETS, CHECK, company_mark, job_heading, styles
 
 st.set_page_config(page_title="Carryover · Work-first hiring", page_icon=str(ASSETS / "mark.svg"), layout="wide", initial_sidebar_state="auto")
 
@@ -461,7 +462,7 @@ def seed() -> dict:
 # ──────────────────────────────────────────────────────────── domain logic
 def notify(db, to, subject, body, kind="info", ref=None, sender="Carryover"):
     db["messages"].append({"id": new_id("msg"), "to": to, "from": sender, "subject": subject, "body": body,
-                           "kind": kind, "ref": ref, "created": utcnow(), "read": False})
+                           "kind": kind, "ref": ref, "created": utcnow(), "read": False, "read_at": None})
 
 
 def flash(msg: str, kind: str = "ok") -> None:
@@ -475,6 +476,14 @@ def show_flash() -> None:
 
 
 def go(page: str, **state) -> None:
+    st.session_state.show_safety = False
+    if st.session_state.get('me'):
+        st.session_state.me = False
+    if page not in {'c_opps', 'e_jobs', 'c_job'} and st.session_state.get('f_q'):
+        st.session_state.f_q = ''
+    if page.endswith('_messages'):
+        st.session_state.dock_open = False
+        st.session_state.thread = None
     if st.session_state.get("mobilemenu"):
         st.session_state["mobilemenu"] = False
     if page not in {"signin", "signup", "onboarding"}:
@@ -609,7 +618,9 @@ def share_active(share) -> bool:
 def identity(db, app):
     """Identity is only released after both parties consent."""
     rv = db["reveals"].get(app["id"])
-    if not rv or rv["status"] != "REVEALED":
+    if (not rv or rv['status'] != 'REVEALED' or rv.get('application_id') != app['id']
+            or not rv.get('candidate_consent_at') or not rv.get('employer_consent_at')
+            or app['status'] not in ('REVEALED', 'INTERVIEW', 'OFFERED', 'HIRED')):
         return None
     u = db["users"].get(app["candidate"]) or db["people"].get(app["candidate"])
     if not u:
@@ -617,14 +628,14 @@ def identity(db, app):
     return {"name": u["name"], "email": u.get("email", app["candidate"]), "location": u.get("location", "—")}
 
 
-def anon_submission(p) -> dict:
+def anon_submission(p, *, revealed=False) -> dict:
     """Anonymised review representation. Identity fields never leave this function."""
     files = [{"label": f"Attachment {i + 1}{Path(f['name']).suffix}", "size": f["size"], "path": f["path"],
-              "ext": Path(f["name"]).suffix} for i, f in enumerate(p.get("files", []))]
+              "ext": Path(f["name"]).suffix} for i, f in enumerate(p.get("files", []))] if revealed else []
     return {"participant_id": p["id"], "alias": p["alias"],
             "original": (p.get("original_snapshot") or {}).get("plan", ""),
             "revised": p.get("final_plan", ""), "explanation": p.get("explanation", ""),
-            "links": p.get("links", ""), "files": files, "submitted_at": p.get("submitted_at")}
+            "links": p.get("links", "") if revealed else "", "files": files, "submitted_at": p.get("submitted_at")}
 
 
 def release_curveball(p, now) -> None:
@@ -659,7 +670,7 @@ def tick(db, p) -> None:
         app = db["applications"].get(p["application_id"])
         if app and app["status"] == "ASSESSMENT_PENDING":
             app["status"] = "EXPIRED"
-        notify(db, p["candidate"], "Sprint expired", "The sprint window closed before a submission was received.")
+        notify(db, p["candidate"], "Sprint expired", "The sprint window closed before a submission was received.", kind="sprint", ref=p["id"])
 
 
 def release_due_payments(db) -> None:
@@ -796,7 +807,8 @@ def reset_demo() -> None:
     try:
         store().reset()
     except Exception:
-        pass
+        flash("Could not reset demo data.", "err")
+        return
     for k in list(ss.keys()):
         del ss[k]
     ss["page"] = "landing"
@@ -831,9 +843,9 @@ def apply_job(job_id: str, method: str) -> None:
         share, _ = create_share(db, card_id, job["company_id"], u["email"])
         app["share_id"] = share["id"]
         notify(db, u["email"], f"Applied: {job['title']}",
-               f"You applied to {cname} with your Proof Card. No additional assessment is required.")
+               f"You applied to {cname} with your Proof Card. No additional assessment is required.", kind="application", ref=app["id"])
         notify(db, co_inbox, f"New Proof Card application — {job['title']}",
-               f"Candidate {app['alias']} applied with an accepted Proof Card.", sender="Carryover")
+               f"Candidate {app['alias']} applied with an accepted Proof Card.", kind="application", ref=app["id"])
         flash("Applied with your existing Proof Card. No additional assessment required.")
     elif method == "sprint":
         sprint = comp["sprint"]
@@ -850,7 +862,7 @@ def apply_job(job_id: str, method: str) -> None:
             "final_plan": "", "explanation": "", "links": "", "files": [], "submitted_at": None, "hash": None,
             "receipt_id": None}
         notify(db, u["email"], f"Enrolled: {job['title']} sprint",
-               f"Your seat is reserved. The {money(sprint['stipend'])} stipend is guaranteed for an eligible submission.")
+               f"Your seat is reserved. The {money(sprint['stipend'])} stipend is guaranteed for an eligible submission.", kind="sprint", ref=pid)
         go("c_sprint", participant_id=pid)
         flash("Seat reserved. Read the brief, then start when you are ready.")
     else:
@@ -858,8 +870,8 @@ def apply_job(job_id: str, method: str) -> None:
             flash("This listing has requirements you have not met yet.", "err")
             return
         app = make_application(db, job, u["email"], "direct", "UNDER_REVIEW")
-        notify(db, u["email"], f"Applied: {job['title']}", f"Your application to {cname} was received.")
-        notify(db, co_inbox, f"New application — {job['title']}", f"Candidate {app['alias']} applied.")
+        notify(db, u["email"], f"Applied: {job['title']}", f"Your application to {cname} was received.", kind="application", ref=app["id"])
+        notify(db, co_inbox, f"New application — {job['title']}", f"Candidate {app['alias']} applied.", kind="application", ref=app["id"])
         flash("Application sent.")
 
 
@@ -870,6 +882,9 @@ def withdraw_app(app_id: str) -> None:
     if not app or app["candidate"] != u["email"] or app["status"] not in ACTIVE_APP:
         return
     app["status"] = "WITHDRAWN"
+    for table, status in [('reveals', 'PENDING'), ('interviews', 'INVITED')]:
+        if db[table].get(app_id, {}).get('status') == status:
+            db[table][app_id]['status'] = 'CANCELLED'
     for p in db["participants"].values():
         if p["application_id"] == app_id and p["status"] in ("ENROLLED", "STARTED"):
             p["status"] = "WITHDRAWN"
@@ -953,9 +968,9 @@ def submit_cb(pid: str) -> None:
                                   "description": f"{a['title']} {a['version']} stipend"}
     notify(db, p["candidate"], "Submission received",
            f"Receipt {p['receipt_id']}. Your {money(sprint['stipend'])} stipend is authorised and is released "
-           f"after review or by {fmt_d(job['decision_deadline'])}, whichever comes first.")
+           f"after review or by {fmt_d(job['decision_deadline'])}, whichever comes first.", kind="sprint", ref=pid)
     notify(db, f"company:{sprint['company_id']}", f"New submission — {job['title']}",
-           f"Candidate {p['alias']} submitted. It is ready for blind review.")
+           f"Candidate {p['alias']} submitted. It is ready for blind review.", kind="submission", ref=app["id"])
     flash("Work submitted. Your receipt is below.")
 
 
@@ -1003,21 +1018,23 @@ def answer_reveal(app_id: str, accept: bool) -> None:
     db = get_db()
     u = current_user(db)
     app, rv = db["applications"].get(app_id), db["reveals"].get(app_id)
-    if not app or not rv or app["candidate"] != u["email"] or rv["status"] != "PENDING":
+    if (not u or not app or not rv or app['candidate'] != u['email']
+            or app['status'] != 'REVEAL_PENDING' or rv['status'] != 'PENDING'):
         return
+    mark_request(db, u, 'reveal', app_id)
     job = db["jobs"][app["job_id"]]
     now = utcnow()
     if accept:
         rv.update(candidate_consent_at=now, revealed_at=now, status="REVEALED")
         app["status"] = "REVEALED"
         notify(db, f"company:{job['company_id']}", f"Reveal accepted — Candidate {app['alias']}",
-               f"{u['name']} agreed to reveal their identity for {job['title']}.")
-        flash("Identities revealed. The employer can now invite you to interview.")
+               f"{u['name']} agreed to reveal their identity for {job['title']}.", kind="response", ref=app_id)
+        flash("You can now message the hiring team and receive interview invitations.")
     else:
         rv.update(declined_at=now, status="DECLINED")
         app["status"] = "SHORTLISTED"
         notify(db, f"company:{job['company_id']}", f"Reveal declined — Candidate {app['alias']}",
-               f"Candidate {app['alias']} declined to reveal their identity for {job['title']}.")
+               f"Candidate {app['alias']} declined to reveal their identity for {job['title']}.", kind="response", ref=app_id)
         flash("Reveal declined. Your identity stays private.")
 
 
@@ -1025,14 +1042,16 @@ def answer_interview(app_id: str, accept: bool) -> None:
     db = get_db()
     u = current_user(db)
     app, iv = db["applications"].get(app_id), db["interviews"].get(app_id)
-    if not app or not iv or app["candidate"] != u["email"] or iv["status"] != "INVITED":
+    if (not u or not app or not iv or app['candidate'] != u['email']
+            or app['status'] != 'INTERVIEW' or iv['status'] != 'INVITED'):
         return
+    mark_request(db, u, 'interview', app_id)
     job = db["jobs"][app["job_id"]]
     iv["status"] = "ACCEPTED" if accept else "DECLINED"
     iv["answered_at"] = utcnow()
     notify(db, f"company:{job['company_id']}",
            f"Interview {'accepted' if accept else 'declined'} — {u['name']}",
-           f"{u['name']} {'accepted' if accept else 'declined'} the interview for {job['title']}.")
+           f"{u['name']} {'accepted' if accept else 'declined'} the interview for {job['title']}.", kind="response", ref=app_id)
     flash("Interview confirmed." if accept else "Interview declined.")
 
 
@@ -1128,11 +1147,14 @@ def simulate_cert_verify_cb(cc_id: str) -> None:
 
 # ──────────────────────────────────────────────────────────── callbacks: employer
 def _owns(db, u, company_id) -> bool:
-    return bool(u) and u["role"] == "employer" and company_id in u.get("companies", [])
+    return (bool(u) and u['role'] == 'employer' and company_id in u.get('companies', [])
+            and company_id == st.session_state.get('company')
+            and u['email'] in db['companies'].get(company_id, {}).get('members', []))
 
 
 def pick_company_cb() -> None:
-    st.session_state["company"] = st.session_state.get("company_pick")
+    st.session_state['company'] = st.session_state.get('company_pick')
+    st.session_state.update(thread=None, dock_open=False, show_safety=False, me=False, f_q='')
 
 
 def finalize_eval_cb(pid: str) -> None:
@@ -1179,7 +1201,7 @@ def finalize_eval_cb(pid: str) -> None:
             pay["status"], pay["paid_at"] = "Paid", now
     notify(db, p["candidate"], "Your Proof Card is ready",
            f"Your {a['title']} submission was reviewed. A {a['card_title']} Proof Card has been added to your "
-           f"Evidence Vault and your stipend has been released. Reviewer feedback: {feedback}")
+           f"Evidence Vault and your stipend has been released. Reviewer feedback: {feedback}", kind="proof", ref=card_id)
     flash(f"Evaluation finalised for Candidate {p['alias']}. Proof Card issued and stipend released.")
 
 
@@ -1199,12 +1221,12 @@ def decide_cb(app_id: str, decision: str) -> None:
         c["on_time"] += 1
     if decision == "SHORTLISTED":
         notify(db, app["candidate"], f"Shortlisted: {job['title']}",
-               f"{c['name']} shortlisted your work. They may ask to reveal identities next.")
+               f"{c['name']} shortlisted your work. They may ask to reveal identities next.", kind="application", ref=app_id)
         flash(f"Candidate {app['alias']} shortlisted.")
     else:
         notify(db, app["candidate"], f"Update: {job['title']}",
                f"{c['name']} did not select you for this role. Your stipend and any Proof Card you earned are "
-               f"unaffected, and other employers never see this outcome.")
+               f"unaffected, and other employers never see this outcome.", kind="application", ref=app_id)
         flash(f"Candidate {app['alias']} marked as not selected. They keep their evidence and stipend.")
 
 
@@ -1228,7 +1250,7 @@ def request_reveal_cb(app_id: str) -> None:
         flash("Seeded demo candidate accepted automatically. Identities revealed.")
         return
     notify(db, app["candidate"], f"Reveal request: {job['title']}",
-           f"{cname} would like to reveal identities so they can invite you to interview. Nothing is shared "
+           f"{cname} would like to share identities for messaging and interviews. Nothing is shared "
            f"unless you accept.", kind="reveal", ref=app_id, sender=cname)
     flash("Reveal requested. The candidate decides whether to share their identity.")
 
@@ -1237,7 +1259,7 @@ def invite_cb(app_id: str) -> None:
     db, ss = get_db(), st.session_state
     u = current_user(db)
     app = db["applications"].get(app_id)
-    if not app or app["status"] != "REVEALED":
+    if not app or app["status"] != "REVEALED" or not identity(db, app):
         return
     job = db["jobs"][app["job_id"]]
     if not _owns(db, u, job["company_id"]):
@@ -1276,7 +1298,7 @@ def offer_cb(app_id: str, status: str) -> None:
         app["status"] = status
         word = "extended you an offer" if status == "OFFERED" else "confirmed your hire"
         notify(db, app["candidate"], f"{STATUS_LABEL[status]}: {job['title']}",
-               f"{company_name(db, job['company_id'])} {word} for {job['title']}.")
+               f"{company_name(db, job['company_id'])} {word} for {job['title']}.", kind="application", ref=app_id)
         flash(f"Status updated: {STATUS_LABEL[status]}.")
 
 
@@ -1587,6 +1609,7 @@ def job_card(db, job, comp, prefix: str, email=None) -> None:
             st.button("View opportunity", key=f"{prefix}_view_{job['id']}", on_click=go, args=("c_job",),
                       kwargs={"job_id": job["id"]})
             if email:
+                bookmark(db["users"][email], job, prefix)
                 applied = existing_app(db, job["id"], email)
                 if applied:
                     md(label(STATUS_LABEL[applied["status"]]))
@@ -1916,80 +1939,218 @@ def page_onboarding(db, u) -> None:
 
 
 # ──────────────────────────────────────────────────────────── candidate pages
-def page_c_overview(db, u) -> None:
-    email = u["email"]
-    header(f"Welcome back, {u['name'].split()[0]}", "Where your applications, evidence and earnings stand.",
-           eyebrow="Overview")
-    apps = [a for a in db["applications"].values() if a["candidate"] == email]
-    pays = [p for p in db["payments"].values() if p["candidate"] == email]
-    m = st.columns(4)
-    m[0].metric("Active applications", sum(1 for a in apps if a["status"] in ACTIVE_APP))
-    m[1].metric("Proof Cards", len(my_cards(db, email)))
-    m[2].metric("Earned (simulated)", money(sum(p["amount"] for p in pays if p["status"] == "Paid")))
-    m[3].metric("Pending payout", money(sum(p["amount"] for p in pays if p["status"] == "Authorized")))
-    rule()
-    left, right = st.columns([3, 2], gap="large")
-    with left:
-        active = [p for p in db["participants"].values() if p["candidate"] == email and p["status"] in ("ENROLLED", "STARTED")]
-        if active:
-            st.markdown("### Active sprints")
-        for p in active:
-            s = db["sprints"][p["sprint_id"]]
-            a = db["assessments"][s["assessment_id"]]
-            tick(db, p)
-            with st.container(border=True):
-                x, y = st.columns([3, 1.3])
-                remain = ""
-                if p["status"] == "STARTED":
-                    secs = max(0, int((p["expires_at"] - utcnow()).total_seconds()))
-                    remain = f" · {secs // 3600}h {secs % 3600 // 60:02d}m remaining"
-                x.markdown(f'<div class="co-title">{esc(a["title"])} {esc(a["version"])}</div>'
-                           f'<div class="co-muted">{esc(money(s["stipend"]))}{remain} · {esc(P_STATUS[p["status"]])}</div>',
-                           unsafe_allow_html=True)
-                y.button("Resume Sprint" if p["status"] == "STARTED" else "Open Sprint", key=f"ov_resume_{p['id']}",
-                         type="primary", on_click=go, args=("c_sprint",), kwargs={"participant_id": p["id"]})
-        st.markdown("### Matching opportunities")
-        order = {"READY_TO_APPLY": 0, "SPRINT_REQUIRED": 1, "PARTIAL_MATCH": 2, "CERTIFICATION_REQUIRED": 3}
-        rows = [(j, compatibility(db, j, email)) for j in active_jobs(db) if not existing_app(db, j["id"], email)]
-        rows.sort(key=lambda r: (order[r[1]["status"]], r[0]["application_deadline"]))
-        if not rows:
-            md('<p class="co-muted">You have applied to every open listing.</p>')
-        for job, comp in rows[:3]:
-            job_card(db, job, comp, "ov", email)
-        st.button("See all opportunities", key="ov_all_opps", on_click=go, args=("c_opps",))
-    with right:
-        st.markdown("### Requests")
-        pending = []
-        for m_ in db["messages"]:
-            if m_["to"] != email:
-                continue
-            if m_["kind"] == "reveal" and db["reveals"].get(m_["ref"], {}).get("status") == "PENDING":
-                pending.append(m_)
-            if m_["kind"] == "interview" and db["interviews"].get(m_["ref"], {}).get("status") == "INVITED":
-                pending.append(m_)
-        if not pending:
-            md('<p class="co-muted">No reveal or interview requests waiting.</p>')
-        for m_ in pending:
-            md(f'<div class="co-line"><b>{esc(m_["subject"])}</b></div><div class="co-small">{esc(m_["from"])}</div>')
-        if pending:
-            st.button("Open Inbox", key="ov_inbox", on_click=go, args=("c_inbox",))
-        st.markdown("### My applications")
-        if not apps:
-            md('<p class="co-muted">No applications yet.</p>')
-            with st.container(key="starttip"):
-                md('<div class="co-title">Your first Proof Card</div>'
-                   '<div class="co-muted">Pick a paid sprint and submit your work for blind review. '
-                   'You keep the card even if the employer picks someone else.</div>')
-                st.button("Browse paid sprints", key="browse_sprints", on_click=go, args=("c_opps",),
-                          kwargs={"f_match": LABELS["SPRINT_REQUIRED"], "opp_page": 0})
-        for app in sorted(apps, key=lambda a: a["applied_at"], reverse=True):
-            job = db["jobs"][app["job_id"]]
-            md(f'<div class="co-line" style="margin-top:.6rem"><b>{esc(job["title"])}</b> · '
-               f'{esc(company_name(db, job["company_id"]))}</div>'
-               f'<div class="co-small">{esc(STATUS_LABEL[app["status"]])} · decision by {fmt_d(job["decision_deadline"])}'
+def shortcut(text, key, icon, dest, **kwargs):
+    st.button(text, key=key, icon=f':material/{icon}:', width='stretch', on_click=go, args=(dest,), kwargs=kwargs)
+
+
+def profile_pane(u, co=None):
+    initials = ''.join(part[0] for part in u['name'].split()[:2]).upper()
+    portrait = '' if u['email'] in PORTRAITS else esc(initials)
+    subtitle = u.get('title') if co else u.get('field')
+    location = co['name'] if co else u.get('location')
+    with st.container(key='profilecard', gap=None):
+        st.html(f'<div class="cover-print"></div><div class="person"><div class="portrait">{portrait}</div>'
+                f'<div class="person-name">{esc(u["name"])}</div><div>{esc(subtitle)}</div>'
+                f'<div class="person-place">{esc(location)}</div></div>')
+        st.button('Company profile' if co else 'View profile', key='myprofile', icon=':material/arrow_forward:',
+                  icon_position='right', on_click=go, args=('e_company' if co else 'c_profile',))
+
+
+def welcome(u, company=False):
+    first = (u['name'].split() or ['there'])[0]
+    if len(first) > 12:
+        first = 'back'
+    with st.container(key='welcome', gap=None):
+        greeting = 'Welcome' if first == 'back' else 'Welcome back,'
+        st.html(f'<div class="today">{date.today():%A, %b %d}</div>'
+                f'<h1 class="greeting">{greeting}<br><em>{esc(first)}.</em></h1>')
+        if company:
+            st.button('Create job listing', key='eo_create', type='primary', icon=':material/add:',
+                      on_click=wizard_start, args=(False,))
+        else:
+            st.button('Browse paid sprints', key='browse_sprints', type='primary', icon=':material/arrow_forward:',
+                      icon_position='right', on_click=go, args=('c_opps',),
+                      kwargs={'f_match': LABELS['SPRINT_REQUIRED'], 'opp_page': 0, 'f_q': ''})
+
+
+def toggle_saved(jid):
+    db = get_db()
+    u = current_user(db)
+    if not u or u['role'] != 'candidate' or jid not in db['jobs']:
+        return
+    saved = u.setdefault('saved_jobs', [])
+    if jid in saved:
+        saved.remove(jid)
+    else:
+        saved.append(jid)
+
+
+def bookmark(u, job, prefix, small=False):
+    jid = job['id']
+    saved = jid in u.get('saved_jobs', [])
+    text = 'Remove from saved jobs' if saved else 'Save job'
+    st.button(text, key=f'pin_{prefix}_{jid}', help=(text + ': ' + job['title']) if small else None,
+              icon=':material/bookmark_added:' if saved else ':material/bookmark_border:',
+              on_click=toggle_saved, args=(jid,))
+
+
+def feed_job(db, u, job, comp, prefix='ov'):
+    co = db['companies'][job['company_id']]
+    jid = job['id']
+    where = ' &nbsp;·&nbsp; '.join(esc(job[x]) for x in ('location', 'work_mode', 'employment_type'))
+    sprint = comp['sprint']
+    note = LABELS[comp['status']]
+    if comp['cards'] and comp['status'] == 'READY_TO_APPLY':
+        note = 'Accepts your Proof Card'
+    elif sprint and comp['status'] == 'SPRINT_REQUIRED':
+        mins = db['assessments'][sprint['assessment_id']]['duration_min']
+        note = f'${sprint["stipend"]:,} sprint · {mins / 60:g}h'
+    with st.container(key=f'feedjob_{jid}', gap=None):
+        with st.container(horizontal=True, wrap=False, gap='small', vertical_alignment='top'):
+            md(f'<div class="job-stack">{company_mark(co)}<div><div class="job-co">{esc(co["name"])}'
+                    f'{CHECK if co["verified"] else ""}</div><h3>{esc(job["title"])}</h3>'
+                    f'<div class="job-loc">{where}</div></div></div>')
+            bookmark(u, job, prefix, small=True)
+        with st.container(horizontal=True, vertical_alignment='center', gap='xsmall', key=f'jobline_{jid}'):
+            st.html(f'<div class="job-pay">{esc(salary(job))}</div><span class="job-note">{esc(note)}</span>')
+            st.button('View job', key=f'{prefix}_view_{jid}', icon=':material/arrow_forward:', icon_position='right',
+                      on_click=go, args=('c_job',), kwargs={'job_id': jid})
+
+
+def page_saved(db, u):
+    header('Saved jobs', 'Only you can see this list.')
+    saved = u.get('saved_jobs', [])
+    if not saved:
+        st.info('Use the bookmark on a job to keep it here.')
+    live = {j['id'] for j in active_jobs(db)}
+    for jid in reversed(saved):
+        job = db['jobs'].get(jid)
+        if jid in live:
+            feed_job(db, u, job, compatibility(db, job, u['email']), 'saved')
+        elif job:
+            st.write(job['title'] + ' · Closed')
+            bookmark(u, job, 'saved')
+    st.button('Explore jobs', key='saved_explore', on_click=go, args=('c_opps',))
+
+
+def page_applications(db, u):
+    header('My applications', 'Track decisions, interviews and next steps.')
+    apps = [a for a in db['applications'].values() if a['candidate'] == u['email']]
+    contacts = conversations.contacts(db, u, None)
+    if not apps:
+        st.info('Once you apply for a role, you can follow its progress here.')
+        st.button('Explore jobs', key='apps_explore', on_click=go, args=('c_opps',))
+    for app in sorted(apps, key=lambda a: a['applied_at'], reverse=True):
+        job = db['jobs'][app['job_id']]
+        aid = app['id']
+        with st.container(border=True):
+            md(job_heading(db['companies'][job['company_id']], job))
+            md(f'<div class="co-line"><b>{esc(STATUS_LABEL[app["status"]])}</b> · decision by {fmt_d(job["decision_deadline"])}'
                f' · via {esc(app["method"].replace("_", " "))}</div>')
-            if app["status"] in ACTIVE_APP and app["status"] not in ("OFFERED",):
-                st.button("Withdraw", key=f"withdraw_{app['id']}", on_click=withdraw_app, args=(app["id"],))
+            with st.container(horizontal=True):
+                if aid in contacts:
+                    message_button(u, aid, aid)
+                if app['status'] in ('REVEAL_PENDING', 'INTERVIEW'):
+                    st.button('View requests', key='requests_' + aid, on_click=go, args=('c_inbox',))
+                if app['status'] == 'ASSESSMENT_PENDING':
+                    st.button('My sprints', key='mysprint_' + aid, on_click=go, args=('c_sprints',))
+                if app['status'] in ACTIVE_APP and app['status'] != 'OFFERED':
+                    st.button('Withdraw', key='withdraw_' + aid, on_click=withdraw_app, args=(aid,))
+
+
+def agenda(db, apps, jobs, employer=False):
+    events = []
+    for a in apps:
+        job = db['jobs'][a['job_id']]
+        iv = db['interviews'].get(a['id'], {})
+        if a['status'] == 'INTERVIEW' and iv.get('status') in ('INVITED', 'ACCEPTED'):
+            events.append((iv['date'], job['title'], f'Interview · {iv["time"]}'))
+        if not employer and a['status'] in ('UNDER_REVIEW', 'APPLIED', 'ASSESSMENT_PENDING'):
+            events.append((job['decision_deadline'], job['title'], 'Decision due'))
+    for job in jobs:
+        end = min(job['expires_at'], job['application_deadline'])
+        events.append((job['decision_deadline'] if employer else end, job['title'],
+                       'Decision due' if employer else 'Applications close'))
+    with st.container(key='agenda', gap=None):
+        st.html('<h2 class="rail-title">Coming up</h2>')
+        upcoming = sorted(e for e in events if e[0] >= date.today())[:3]
+        if not upcoming:
+            st.caption('No upcoming deadlines.')
+        for d, title, kind in upcoming:
+            st.html(f'<div class="event"><time>{d:%b}<b>{d.day}</b></time><div><b>{esc(title)}</b>'
+                    f'<small>{esc(kind)}</small></div></div>')
+        st.button('All listings' if employer else 'Explore all jobs', key='ov_all_opps', icon=':material/arrow_forward:',
+                  icon_position='right', on_click=go, args=('e_jobs' if employer else 'c_opps',))
+
+
+def ledger(title, rows):
+    st.html(f'<h2 class="rail-title">{esc(title)}</h2>' + ''.join(
+        f'<div class="tally"><span>{esc(k)}</span><b>{esc(v)}</b></div>' for k, v in rows))
+
+
+def page_c_overview(db, u):
+    email = u['email']
+    apps = [a for a in db['applications'].values() if a['candidate'] == email]
+    pays = [p for p in db['payments'].values() if p['candidate'] == email]
+    cards = my_cards(db, email)
+    requests = [m for m in alerts(db, u) if pending(db, m)]
+    active = [p for p in db['participants'].values() if p['candidate'] == email and p['status'] in ('ENROLLED', 'STARTED')]
+    order = {'READY_TO_APPLY': 0, 'SPRINT_REQUIRED': 1, 'PARTIAL_MATCH': 2, 'CERTIFICATION_REQUIRED': 3}
+    rows = [(j, compatibility(db, j, email)) for j in active_jobs(db) if not existing_app(db, j['id'], email)]
+    rows.sort(key=lambda r: (not bool(r[1]['cards']), order[r[1]['status']], r[0]['application_deadline']))
+    with st.container(key='homegrid'):
+        left, middle, right = st.columns([24, 59, 27])
+        with left:
+            profile_pane(u)
+            with st.container(key='shortcuts', gap=None):
+                shortcut('My applications', 'myapps', 'assignment', 'c_applications')
+                shortcut('Saved jobs', 'mysaved', 'bookmark_border', 'c_saved')
+                shortcut('Certifications', 'mycerts', 'verified', 'c_certs')
+                shortcut('Payments', 'mypay', 'account_balance_wallet', 'c_payments')
+            with st.container(key='ledger'):
+                ledger('My activity', [('Active applications', sum(a['status'] in ACTIVE_APP for a in apps)),
+                                       ('Proof Cards', len(cards)), ('Earned', money(sum(p['amount'] for p in pays if p['status'] == 'Paid'))),
+                                       ('Pending', money(sum(p['amount'] for p in pays if p['status'] == 'Authorized')))])
+                st.caption('Simulated payments')
+        with middle:
+            welcome(u)
+            if requests:
+                with st.container(key='requests'):
+                    for m in requests:
+                        st.html(f'<div class="notice-title">{esc(m["subject"])}</div>{esc(m["from"])}')
+                    st.button('Respond to requests', key='ov_inbox', type='primary', on_click=go, args=('c_inbox',))
+            for p in active:
+                tick(db, p)
+                if p['status'] == 'EXPIRED':
+                    continue
+                sprint = db['sprints'][p['sprint_id']]
+                assessment = db['assessments'][sprint['assessment_id']]
+                started = p['status'] == 'STARTED'
+                remaining = f' · {max(0, int((p["expires_at"] - utcnow()).total_seconds()))}s left' if started else ''
+                with st.container(key='resume_' + p['id']):
+                    st.html(f'<div class="notice-title">{esc(assessment["title"])}</div>'
+                            f'{money(sprint["stipend"])} · {esc(P_STATUS[p["status"]])}{remaining}')
+                    st.button('Resume Sprint' if started else 'Open Sprint', key='ov_resume_' + p['id'], type='primary',
+                              on_click=go, args=('c_sprint',), kwargs={'participant_id': p['id']})
+            with st.container(horizontal=True, wrap=False, vertical_alignment='center', key='feedtitle'):
+                st.html('<h2>Jobs for you</h2>')
+                st.button('View all', key='alljobs', icon=':material/arrow_forward:', icon_position='right',
+                          on_click=go, args=('c_opps',))
+            if not rows:
+                st.info('You’re caught up on open roles. Check My applications for updates.')
+            for job, comp in rows[:4]:
+                feed_job(db, u, job, comp)
+        with right:
+            saved = set(u.get('saved_jobs', []))
+            agenda(db, apps, [j for j, _ in rows if not saved or j['id'] in saved])
+            with st.container(key='proofnote', gap=None):
+                title = 'Your Proof Cards' if cards else 'Your first Proof Card'
+                desc = (f'{cards[-1]["title"]} is ready to share with employers you choose.' if cards else
+                        'Complete a paid sprint. Keep the reviewed work and use it to apply again, even if you don’t get the job.')
+                st.html(f'<div class="tiny-cards"><i></i><b></b></div><h2 class="rail-title">{title}</h2>'
+                        f'<div class="proof-desc">{esc(desc)}</div>')
+                st.button('View cards' if cards else 'Explore Proof Cards', key='yourproof', icon=':material/arrow_forward:',
+                          icon_position='right', on_click=go, args=('c_cards',))
 
 
 def reset_opp_page() -> None:
@@ -2004,11 +2165,11 @@ def page_c_opps(db, u) -> None:
     email = u["email"]
     header("Opportunities", "Every role lists salary, deadlines and exactly how you will be assessed. Matching is "
            "based only on published requirements.", eyebrow="Job board")
-    f = st.columns([3, 2, 2, 2])
-    q = f[0].text_input("Search", key="f_q", placeholder="Title, company or skill", on_change=reset_opp_page)
-    modes = f[1].multiselect("Work mode", WORK_MODES, key="f_mode", on_change=reset_opp_page)
-    types = f[2].multiselect("Employment type", EMPLOYMENT, key="f_type", on_change=reset_opp_page)
-    match = f[3].selectbox("Match", ["All"] + list(LABELS.values()), key="f_match", on_change=reset_opp_page)
+    q = st.session_state.get('f_q', '')
+    f = st.columns(3)
+    modes = f[0].multiselect("Work mode", WORK_MODES, key="f_mode", on_change=reset_opp_page)
+    types = f[1].multiselect("Employment type", EMPLOYMENT, key="f_type", on_change=reset_opp_page)
+    match = f[2].selectbox("Match", ["All"] + list(LABELS.values()), key="f_match", on_change=reset_opp_page)
     g = st.columns([3, 2, 2])
     min_sal = g[0].number_input("Minimum salary (CAD)", min_value=0, step=5000, key="f_sal", on_change=reset_opp_page)
     industries = sorted({db["companies"][j["company_id"]]["industry"] for j in db["jobs"].values()})
@@ -2018,7 +2179,7 @@ def page_c_opps(db, u) -> None:
     for job in active_jobs(db):
         comp = compatibility(db, job, email)
         c = db["companies"][job["company_id"]]
-        hay = " ".join([job["title"], c["name"], *job["required_skills"], *job["preferred_skills"]]).lower()
+        hay = job_terms(db, job)
         if q and q.lower().strip() not in hay:
             continue
         if modes and job["work_mode"] not in modes:
@@ -2060,6 +2221,7 @@ def page_c_job(db, u) -> None:
     c = db["companies"][job["company_id"]]
     comp = compatibility(db, job, email)
     header(job["title"], f"{c['name']} · {employer_badge(c)}", eyebrow=f"{job['work_mode']} · {job['location']}")
+    bookmark(u, job, "detail")
     left, right = st.columns([3, 2], gap="large")
     with left:
         st.markdown("#### About the role")
@@ -2299,6 +2461,7 @@ def sprint_workspace(db, p, s, a) -> None:
             with st.expander("Original plan — saved before the Curveball"):
                 md(f'<div class="co-pre">{esc_multiline(p["original_snapshot"]["plan"])}</div>')
         st.text_area("Explain your priorities", key=f"expl_{pid}", height=130)
+        st.caption("Links and files stay hidden until mutual reveal. Put your full answer in the text fields above, without identifying details.")
         st.text_area("Supporting links (one per line)", key=f"links_{pid}", height=70)
         files = st.file_uploader("Attach files (10 MB max each)", accept_multiple_files=True, key=f"files_{pid}")
         for f in files or []:
@@ -2427,44 +2590,196 @@ def page_c_cards(db, u) -> None:
                f'awaiting evaluation. Verified skills appear once the review is complete.</div>')
 
 
-def page_inbox(db, u, to: str, can_answer: bool) -> None:
-    header("Inbox", "Hiring-related messages only: application updates, reveal requests and interviews.",
-           eyebrow="Inbox")
-    msgs = sorted([m for m in db["messages"] if m["to"] == to], key=lambda m: m["created"], reverse=True)
-    if not msgs:
-        st.info("No messages.")
-    seen = set()
-    for m_ in msgs:
-        with st.container(border=True):
-            a, b = st.columns([4, 1.4])
-            weight = "600" if not m_["read"] else "400"
-            a.markdown(f'<div style="font-weight:{weight}">{esc(m_["subject"])}</div>'
-                       f'<div class="co-small">From {esc(m_["from"])}</div>', unsafe_allow_html=True)
-            b.markdown(f'<div class="co-small co-right">{fmt_dt(m_["created"])}</div>', unsafe_allow_html=True)
-            md(f'<div class="co-line" style="margin-top:.4rem">{esc(m_["body"])}</div>')
-            ref = m_.get("ref")
-            if can_answer and ref and (m_["kind"], ref) not in seen:
-                seen.add((m_["kind"], ref))
-                if m_["kind"] == "reveal":
-                    rv = db["reveals"].get(ref, {})
-                    if rv.get("status") == "PENDING":
-                        x, y, _ = st.columns([1.3, 1, 4])
-                        x.button("Accept reveal", key=f"reveal_accept_{ref}", type="primary", on_click=answer_reveal,
-                                 args=(ref, True))
-                        y.button("Decline", key=f"reveal_decline_{ref}", on_click=answer_reveal, args=(ref, False))
-                    else:
-                        md(f'<div class="co-small">Reveal {esc(rv.get("status", "").lower())}.</div>')
-                if m_["kind"] == "interview":
-                    iv = db["interviews"].get(ref, {})
-                    if iv.get("status") == "INVITED":
-                        x, y, _ = st.columns([1.3, 1, 4])
-                        x.button("Accept interview", key=f"iv_accept_{ref}", type="primary", on_click=answer_interview,
-                                 args=(ref, True))
-                        y.button("Decline", key=f"iv_decline_{ref}", on_click=answer_interview, args=(ref, False))
-                    else:
-                        md(f'<div class="co-small">Interview {esc(iv.get("status", "").lower())}.</div>')
-    for m_ in msgs:
-        m_["read"] = True
+def alerts(db, u):
+    if not u:
+        return []
+    if u['role'] == 'candidate':
+        dest = u['email']
+    else:
+        cid = st.session_state.get('company')
+        if not _owns(db, u, cid):
+            return []
+        dest = f'company:{cid}'
+    return [m for m in reversed(db['messages']) if m['to'] == dest]
+
+
+def mark_alert(mid=None, read=True):
+    db = get_db()
+    for m in alerts(db, current_user(db)):
+        if mid is None or m['id'] == mid:
+            m.update(read=read, read_at=utcnow() if read else None)
+
+
+def mark_request(db, u, kind, aid):
+    for m in alerts(db, u):
+        if m.get('ref') == aid and m['kind'] == kind:
+            m.update(read=True, read_at=utcnow())
+
+
+def pending(db, m):
+    ref = m.get('ref')
+    state = db['applications'].get(ref, {}).get('status')
+    if m['kind'] == 'reveal' and state == 'REVEAL_PENDING':
+        return db['reveals'].get(ref, {}).get('status') == 'PENDING'
+    if m['kind'] == 'interview' and state == 'INTERVIEW':
+        return db['interviews'].get(ref, {}).get('status') == 'INVITED'
+    return False
+
+
+def page_inbox(db, u):
+    messages = alerts(db, u)
+    with st.container(key='notices'):
+        header('Notifications', 'Application updates, requests and decisions.')
+        with st.container(horizontal=True, vertical_alignment='center', key='noticeactions'):
+            view = st.segmented_control('Show notifications', ['All', 'Unread', 'Requests'], default='All',
+                                        label_visibility='collapsed', key='notice_filter')
+            st.button('Mark all as read', key='all_read', icon=':material/done_all:', on_click=mark_alert,
+                      disabled=not any(not m['read'] for m in messages))
+        if view == 'Unread':
+            messages = [m for m in messages if not m['read']]
+        elif view == 'Requests':
+            messages = [m for m in messages if pending(db, m)]
+        if not messages:
+            st.info('You’re all caught up. New hiring updates will appear here.')
+        seen = set()
+        for m in messages:
+            ref, kind = m.get('ref'), m['kind']
+            with st.container(key='notice_' + m['id']):
+                dot = '' if m['read'] else '<span class="unread-dot" aria-label="Unread"></span>'
+                st.html(f'<div class="notice-by">{dot}{esc(m["from"])} · {fmt_dt(m["created"])}</div>'
+                        f'<div class="notice-title">{esc(m["subject"])}</div><div>{esc_multiline(m["body"])}</div>')
+                with st.container(horizontal=True, vertical_alignment='center'):
+                    if pending(db, m) and (kind, ref) not in seen and u['role'] == 'candidate':
+                        seen.add((kind, ref))
+                        prefix, answer = ('reveal', answer_reveal) if kind == 'reveal' else ('iv', answer_interview)
+                        st.button('Accept ' + kind, key=f'{prefix}_accept_{ref}', type='primary',
+                                  on_click=answer, args=(ref, True))
+                        st.button('Decline', key=f'{prefix}_decline_{ref}', on_click=answer, args=(ref, False))
+                    elif kind in ('reveal', 'interview'):
+                        table = db['reveals' if kind == 'reveal' else 'interviews']
+                        st.caption(table.get(ref, {}).get('status', 'Closed').capitalize())
+                        if ref in conversations.contacts(db, u, st.session_state.get('company')):
+                            message_button(u, ref, m['id'])
+                    elif kind in ('application', 'response', 'submission'):
+                        if u['role'] == 'candidate':
+                            st.button('My applications', key='apps_' + m['id'], on_click=go, args=('c_applications',))
+                        else:
+                            st.button('Candidates', key='cands_' + m['id'], on_click=go, args=('e_candidates',))
+                            if ref in conversations.contacts(db, u, st.session_state.get('company')):
+                                message_button(u, ref, m['id'])
+                    elif kind == 'sprint' and u['role'] == 'candidate':
+                        st.button('View sprint', key='sprint_' + m['id'], on_click=go, args=('c_sprint',),
+                                  kwargs={'participant_id': ref})
+                    elif kind == 'proof' and u['role'] == 'candidate':
+                        st.button('View Proof Cards', key='proof_' + m['id'], on_click=go, args=('c_cards',))
+                    st.button('Mark unread' if m['read'] else 'Mark read', key='read_' + m['id'],
+                              on_click=mark_alert, args=(m['id'], not m['read']))
+
+
+def message_button(u, aid, key):
+    dest = 'c_messages' if u['role'] == 'candidate' else 'e_messages'
+    st.button('Message', icon=':material/chat_bubble:', key='write_' + key, on_click=go,
+              args=(dest,), kwargs={'thread': aid})
+
+
+def send_chat(aid, key):
+    db, ss = get_db(), st.session_state
+    error = conversations.send(store(), db, current_user(db), ss.get('company'), aid, ss.get(key) or '')
+    if error:
+        flash(error, 'err')
+
+
+def manage_chat(aid, action):
+    db, ss = get_db(), st.session_state
+    if conversations.safety(store(), db, current_user(db), ss.get('company'), aid, action):
+        flash({'report': 'Latest incoming message flagged for review. Conversation blocked.',
+               'block': 'Conversation blocked.', 'unblock': 'Your block has been removed.'}[action])
+    ss['show_safety'] = False
+
+
+def toggle_safety():
+    st.session_state.show_safety = not st.session_state.get('show_safety', False)
+
+
+def select_thread(aid):
+    st.session_state.show_safety = False
+    st.session_state.thread = aid
+
+
+def toggle_dock():
+    st.session_state.show_safety = False
+    st.session_state.dock_open = not st.session_state.get('dock_open', False)
+
+
+def chat_panel(u, threads, history, compact=False):
+    ss = st.session_state
+    aid = ss.get('thread')
+    dest = 'c_messages' if u['role'] == 'candidate' else 'e_messages'
+    if not threads:
+        with st.container(key='nochat'):
+            st.html('<div class="letter"></div><div class="empty-title">Your conversations start here.</div>'
+                    '<div class="empty-help">When you and the other party both agree to share identities, '
+                    'you can message each other about that application.</div>')
+            st.button('View notifications', key='chat_alerts', on_click=go, args=(dest[:2] + 'inbox',))
+        return
+    if aid not in threads:
+        with st.container(key='chatlist', height=325 if compact else 'content'):
+            for key, row in threads.items():
+                last = row['last']
+                prefix = 'You: ' if last.get('sender') == u['role'] else ''
+                count = f" · {row['unread']} new" if row['unread'] else ''
+                st.html(f'<div class="notice-title">{esc(row["name"])}{count}</div>'
+                        f'<div class="thread-job">{esc(row["job"])}</div>'
+                        f'<div class="preview-text">{prefix}{esc(last.get("body", "Ready to message"))}</div>')
+                st.button('Open conversation' if last else 'Start conversation', key='thread_' + key,
+                          icon=':material/chat_bubble:', on_click=select_thread, args=(key,))
+        return
+    row = threads[aid]
+    with st.container(horizontal=True, vertical_alignment='center', key='threadtools'):
+        st.button('All conversations', key='back_chat', icon=':material/arrow_back:', on_click=select_thread, args=(None,))
+        st.button('Safety', key='safetymenu', icon=':material/expand_less:' if ss.get('show_safety') else ':material/expand_more:',
+                  icon_position='right', on_click=toggle_safety)
+    if ss.get('show_safety'):
+        with st.container(horizontal=True, key='safetyactions'):
+            action = 'unblock' if u['role'] in row['blocks'] else 'block'
+            st.button(action.capitalize() + ' conversation', key='block_chat', on_click=manage_chat, args=(aid, action))
+            st.button('Report last incoming message & block', key='report_chat', on_click=manage_chat,
+                      args=(aid, 'report'), disabled=not any(m['sender'] != u['role'] for m in history))
+
+
+    st.html(f'<div class="notice-title">{esc(row["name"])}</div><div class="thread-job">{esc(row["job"])}</div>')
+    with st.container(key='transcript', height=238 if compact else 375, autoscroll=True):
+        if not history:
+            st.caption('Both sides agreed to connect. Keep this conversation about the role.')
+        for m in history:
+            mine = m['sender'] == u['role']
+            receipt = (' · Read' if m['seen'] else ' · Sent') if mine else ''
+            sender = 'You' if mine else esc(row['name'])
+            st.html(f'<div class="bubble {"mine" if mine else "theirs"}"><div>{esc_multiline(m["body"])}</div>'
+                    f'<small>{sender} · {fmt_dt(datetime.fromisoformat(m["sent"]))}{receipt}</small></div>')
+    if row['blocks']:
+        st.caption('Messaging is paused for this application.')
+    else:
+        key = 'compose_' + aid
+        st.chat_input('Write a message…', key=key, max_chars=conversations.LIMIT, on_submit=send_chat, args=(aid, key))
+
+
+def messages_page(u, threads, history):
+    with st.container(key='mailbox'):
+        header('Messaging', 'Private conversations about your applications.')
+        with st.container(key='chatbody'):
+            chat_panel(u, threads, history)
+
+
+def message_dock(u, threads, history, count):
+    opened = st.session_state.get('dock_open', False)
+    with st.container(key='dock', gap=None):
+        label_ = 'Messaging' + (f' **{count}**' if count else '')
+        st.button(label_, key='docktoggle', icon=':material/keyboard_arrow_down:' if opened else ':material/keyboard_arrow_up:',
+                  icon_position='right', width='stretch', on_click=toggle_dock)
+        if opened:
+            with st.container(key='dockbody'):
+                chat_panel(u, threads, history, compact=True)
 
 
 def page_c_profile(db, u) -> None:
@@ -2629,7 +2944,6 @@ def company_apps(db, cid):
 
 
 def page_e_overview(db, u, co) -> None:
-    header(co["name"], f"{employer_badge(co).split(' · ')[0]} · {response_history(co)}", eyebrow="Employer overview")
     jobs = [j for j in db["jobs"].values() if j["company_id"] == co["id"]]
     live = [j for j in jobs if j in active_jobs(db)]
     sprints = [s for s in db["sprints"].values() if s["company_id"] == co["id"]]
@@ -2639,40 +2953,55 @@ def page_e_overview(db, u, co) -> None:
     awaiting_cards = [a for a in apps if a["method"] != "sprint" and a["status"] == "UNDER_REVIEW"]
     spend = sum(s["stipend"] * s["participant_limit"] + PLATFORM_FEE_PER_SEAT * s["participant_limit"]
                 for s in sprints if s["funding"] == "FUNDED")
-    m = st.columns(4)
-    m[0].metric("Active listings", len(live))
-    m[1].metric("Open sprint seats", sum(sprint_seats_left(db, s) for s in sprints if s["funding"] == "FUNDED"))
-    m[2].metric("Awaiting review", len(awaiting) + len(awaiting_cards))
-    m[3].metric("Pending reveals", sum(1 for a in apps if a["status"] == "REVEAL_PENDING"))
-    m = st.columns(4)
-    m[0].metric("Interviews", sum(1 for a in apps if a["status"] == "INTERVIEW"))
-    m[1].metric("Completed hires", sum(1 for a in apps if a["status"] == "HIRED"))
-    m[2].metric("Sprint funding (simulated)", money(spend))
-    m[3].metric("Decisions on time", f"{co['on_time']} / {co['decisions']}" if co["decisions"] else "New")
-    md('<div style="height:.8rem"></div>')
-    with st.container(horizontal=True):
-        st.button("Create job listing", key="eo_create", type="primary", on_click=wizard_start, args=(False,))
-        st.button("Launch paid sprint", key="eo_sprint", on_click=wizard_start, args=(True,))
-        st.button("Review candidates", key="eo_review", on_click=go, args=("e_candidates",))
-    rule()
-    left, right = st.columns(2, gap="large")
-    with left:
-        st.markdown("### Upcoming decision deadlines")
-        if not live:
-            md('<p class="co-muted">No active listings.</p>')
-        for j in sorted(live, key=lambda j: j["decision_deadline"]):
-            n = sum(1 for a_ in apps if a_["job_id"] == j["id"] and a_["status"] in ACTIVE_APP)
-            md(f'<div class="co-line"><b>{esc(j["title"])}</b> — decide by {fmt_d(j["decision_deadline"])}</div>'
-               f'<div class="co-small">{n} active application{"s" if n != 1 else ""}</div>')
-    with right:
-        st.markdown("### Waiting on you")
-        if not awaiting and not awaiting_cards:
-            md('<p class="co-muted">Nothing to review.</p>')
-        for p in awaiting:
-            md(f'<div class="co-line">Candidate {esc(p["alias"])} — sprint submission</div>')
-        for a_ in awaiting_cards:
-            md(f'<div class="co-line">Candidate {esc(a_["alias"])} — {esc(a_["method"].replace("_", " "))} application '
-               f'for {esc(db["jobs"][a_["job_id"]]["title"])}</div>')
+    waiting = len(awaiting) + len(awaiting_cards)
+    seats = sum(sprint_seats_left(db, s) for s in sprints if s['funding'] == 'FUNDED' and db['jobs'][s['job_id']] in live)
+    with st.container(key='homegrid'):
+        left, middle, right = st.columns([24, 59, 27])
+        with left:
+            profile_pane(u, co)
+            with st.container(key='shortcuts', gap=None):
+                st.button('Launch paid sprint', key='eo_sprint', width='stretch', icon=':material/timer:',
+                          on_click=wizard_start, args=(True,))
+                shortcut('Job listings', 'livejobs', 'work', 'e_jobs')
+                shortcut('Billing', 'billing', 'receipt_long', 'e_billing')
+            with st.container(key='ledger'):
+                ledger('Hiring activity', [('Active listings', len(live)), ('Open sprint seats', seats),
+                                          ('Pending reveals', sum(a['status'] == 'REVEAL_PENDING' for a in apps)),
+                                          ('Interviews', sum(a['status'] == 'INTERVIEW' for a in apps)),
+                                          ('Hires', sum(a['status'] == 'HIRED' for a in apps))])
+        with middle:
+            welcome(u, company=True)
+            with st.container(horizontal=True, vertical_alignment='center', key='feedtitle'):
+                st.html(f'<h2>Awaiting review <span>{waiting}</span></h2>')
+                st.button('Review candidates', key='eo_review', icon=':material/arrow_forward:',
+                          icon_position='right', on_click=go, args=('e_candidates',))
+            with st.container(key='reviewqueue'):
+                if not waiting:
+                    st.info('No work waiting for review. New submissions will appear here.')
+                for item in (awaiting + awaiting_cards)[:5]:
+                    sprint = db['sprints'].get(item.get('sprint_id'))
+                    job = db['jobs'][sprint['job_id'] if sprint else item['job_id']]
+                    method = 'Sprint submission' if sprint else item['method'].replace('_', ' ').title()
+                    st.html(f'<div class="job-stack"><div class="anonymous">{esc(item["alias"][:1])}</div><div>'
+                            f'<div class="job-co">{esc(method)} · {esc(job["title"])}</div><h3>Candidate {esc(item["alias"])}</h3>'
+                            f'<div class="job-loc">Blind review · Decide by {fmt_d(job["decision_deadline"])}</div></div></div>')
+            with st.container(horizontal=True, vertical_alignment='center', key='liveheading'):
+                st.html('<h2>Active listings</h2>')
+                st.button('Manage jobs', key='manage', on_click=go, args=('e_jobs',))
+            if not live:
+                st.info('No open jobs yet. Create your first listing above.')
+            for job in live:
+                n = sum(a['job_id'] == job['id'] and a['status'] in ACTIVE_APP for a in apps)
+                with st.container(key='feedjob_' + job['id']):
+                    md(f'<div class="job-stack">{company_mark(co)}<div><div class="job-co">{esc(co["name"])}'
+                            f'{CHECK if co["verified"] else ""}</div><h3>{esc(job["title"])}</h3>'
+                            f'<div class="job-loc">{n} active application{"s" if n != 1 else ""} · {esc(salary(job))}</div></div></div>')
+        with right:
+            agenda(db, apps, live, employer=True)
+            with st.container(key='proofnote', gap=None):
+                ledger('Company record', [('Sprint funding', money(spend)), ('On-time decisions', f'{co["on_time"]} / {co["decisions"]}' if co['decisions'] else 'New')])
+                st.caption('Simulated funding · Includes fees')
+                st.button('View billing', key='overview_bill', on_click=go, args=('e_billing',))
 
 
 def page_e_jobs(db, u, co) -> None:
@@ -2680,8 +3009,10 @@ def page_e_jobs(db, u, co) -> None:
            eyebrow="Listings")
     st.button("Create Job Listing", key="ej_create", type="primary", on_click=wizard_start, args=(False,))
     jobs = sorted([j for j in db["jobs"].values() if j["company_id"] == co["id"]], key=lambda j: j["posted"], reverse=True)
+    query = st.session_state.get('f_q', '').strip().casefold()
+    jobs = [j for j in jobs if query in job_terms(db, j)]
     if not jobs:
-        st.info("No listings yet.")
+        st.info('No listings match your search.' if query else 'No listings yet.')
     live_ids = {j["id"] for j in active_jobs(db)}
     for j in jobs:
         n = sum(1 for a in db["applications"].values() if a["job_id"] == j["id"])
@@ -2873,9 +3204,9 @@ def page_e_sprints(db, u, co) -> None:
 
 
 def review_column(db, p, a) -> None:
-    v = anon_submission(p)
-    pid = p["id"]
-    app = db["applications"][p["application_id"]]
+    pid = p['id']
+    app = db['applications'][p['application_id']]
+    v = anon_submission(p, revealed=bool(identity(db, app)))
     ev = db["evaluations"].get(pid)
     final = bool(ev and ev.get("finalized"))
     with st.container(border=True):
@@ -2971,7 +3302,9 @@ def page_e_candidates(db, u, co) -> None:
                 if app["method"] == "proof_card":
                     share = db["shares"].get(app["share_id"])
                     card = db["proof_cards"].get(app["proof_card_id"])
-                    if not share_active(share) or not card:
+                    if (not share_active(share) or not card or card.get('revoked_at')
+                            or share['company_id'] != co['id'] or share['proof_card_id'] != card['id']
+                            or app['candidate'] != card['candidate']):
                         md('<p class="co-muted">The candidate has revoked access to this evidence.</p>')
                     else:
                         hair()
@@ -3005,6 +3338,8 @@ def page_e_candidates(db, u, co) -> None:
                 if who:
                     y.markdown(f'<div class="co-line">{esc(who["email"])}</div><div class="co-small">{esc(who["location"])}</div>',
                                unsafe_allow_html=True)
+                    if aid in conversations.contacts(db, u, co['id']):
+                        message_button(u, aid, aid)
                 rv = db["reveals"].get(aid)
                 if app["status"] == "SHORTLISTED":
                     if rv and rv["status"] == "DECLINED":
@@ -3087,51 +3422,69 @@ def page_e_billing(db, u, co) -> None:
 
 
 # ──────────────────────────────────────────────────────────── shell & routing
-CAND_MAIN = [("c_overview", "Overview"), ("c_opps", "Opportunities"), ("c_sprints", "My Sprints"),
-             ("c_cards", "Proof Cards"), ("c_inbox", "Inbox")]
-CAND_SECOND = [("c_profile", "Profile"), ("c_certs", "Certifications"), ("c_payments", "Payments")]
-EMP_MAIN = [("e_overview", "Overview"), ("e_jobs", "Job Listings"), ("e_sprints", "Sprints"),
-            ("e_candidates", "Candidates"), ("e_inbox", "Inbox")]
-EMP_SECOND = [("e_company", "Company Profile"), ("e_billing", "Billing")]
+PORTRAITS = {'candidate@carryover.demo': 'jordan', 'employer@carryover.demo': 'avery'}
+PARENT = {'c_job': 'c_opps', 'c_sprint': 'c_sprints', 'e_job_new': 'e_jobs', 'c_saved': 'c_opps'}
 
 
-PARENT = {"c_job": "c_opps", "c_sprint": "c_sprints", "e_job_new": "e_jobs"}
+def job_terms(db, job):
+    return ' '.join([job['title'], company_name(db, job['company_id']), job['location'], job['work_mode'],
+                     *job['required_skills'], *job['preferred_skills']]).casefold()
 
 
-def nav_buttons(items, page, unread=0) -> None:
-    icons = {"overview": "space_dashboard", "opps": "search", "sprints": "timer", "cards": "style",
-             "inbox": "inbox", "profile": "person", "certs": "verified", "payments": "wallet",
-             "jobs": "work_outline", "candidates": "people", "company": "apartment", "billing": "receipt_long"}
-    active = PARENT.get(page, page)
-    for key, text in items:
-        if key.endswith("inbox") and unread:
-            text = f"{text} ({unread})"
-        st.button(text, key=f"nav_{key}", icon=f":material/{icons[key[2:]]}:", width="stretch",
-                  type="primary" if key == active else "secondary", on_click=go, args=(key,))
+def find_jobs(cand):
+    go('c_opps' if cand else 'e_jobs', opp_page=0, f_match='All')
 
 
-def sidebar(db, u, page) -> None:
-    with st.sidebar:
-        brand()
-        cand = u["role"] == "candidate"
-        initials = "".join(part[0] for part in u["name"].split()[:2])
-        md(f'<div class="co-side-meta"><b>{esc(initials)}</b><div>{esc(u["name"])}'
-           f'<small>{"Candidate" if cand else "Employer"}</small></div></div>')
-        if not cand and u["onboarded"] and len(u["companies"]) > 1:
-            st.selectbox("Demo company", u["companies"], index=u["companies"].index(st.session_state["company"]),
-                         key="company_pick", on_change=pick_company_cb, format_func=lambda c: db["companies"][c]["name"])
-        if u["onboarded"]:
-            to = u["email"] if cand else f"company:{st.session_state.get('company')}"
-            unread = sum(1 for m in db["messages"] if m["to"] == to and not m["read"])
-            nav_buttons(CAND_MAIN if cand else EMP_MAIN, page, unread)
-            md('<div class="co-side-rule"></div>')
-            nav_buttons(CAND_SECOND if cand else EMP_SECOND, page)
-        md('<div class="co-side-rule"></div>')
-        st.button("Sign out", key="nav_signout", icon=":material/logout:", on_click=sign_out)
+def workbar(db, u, page, count):
+    ss = st.session_state
+    cand = u['role'] == 'candidate'
+    prefix = 'c_' if cand else 'e_'
+    tabs = [('overview', 'Home', 'home'), ('opps' if cand else 'jobs', 'Jobs', 'work'),
+            ('sprints', 'Sprints', 'timer'), ('cards', 'Proof Cards', 'style') if cand else
+            ('candidates', 'Candidates', 'group'), ('messages', 'Messaging', 'chat_bubble'),
+            ('inbox', 'Notifications', 'notifications')]
+    secondary = [('profile', 'My profile', 'person'), ('applications', 'My applications', 'assignment'),
+                 ('saved', 'Saved jobs', 'bookmark_border'), ('certs', 'Certifications', 'verified'),
+                 ('payments', 'Payments', 'wallet')] if cand else [
+                 ('company', 'Company profile', 'apartment'), ('billing', 'Billing', 'receipt_long')]
+    badges = {'inbox': sum(not m['read'] for m in alerts(db, u)), 'messages': count}
+    with st.container(key='workbar', horizontal=True, vertical_alignment='center', gap=None):
+        st.button('Carryover', key='wordmark', on_click=go, args=(prefix + 'overview',))
+        st.text_input('Search jobs', placeholder='Search jobs, skills or cities' if cand else 'Search your listings',
+                      icon=':material/search:', label_visibility='collapsed', key='f_q', on_change=find_jobs, args=(cand,))
+        for slug, label_, icon in tabs:
+            dest = prefix + slug
+            if badges.get(slug):
+                label_ += f" **{badges[slug]}**"
+            st.button(label_, key='nav_' + dest, icon=f':material/{icon}:',
+                      type='primary' if dest == PARENT.get(page, page) else 'secondary', on_click=go, args=(dest,))
+        with st.popover('Me', key='me', on_change='rerun', icon=None if u['email'] in PORTRAITS else ':material/account_circle:'):
+            with st.container(key='meactions', gap=None):
+                st.html(f'<div class="person-name">{esc(u["name"])}</div>')
+                ids = [c for c in u.get('companies', []) if u['email'] in db['companies'].get(c, {}).get('members', [])]
+                if not cand and len(ids) > 1:
+                    st.selectbox('Switch company', ids, index=ids.index(ss['company']),
+                                 key='company_pick', on_change=pick_company_cb, format_func=lambda c: company_name(db, c))
+                for slug, title, icon in secondary:
+                    st.button(title, key='nav_' + prefix + slug, icon=f':material/{icon}:', width='stretch',
+                              on_click=go, args=(prefix + slug,))
+                st.button('Sign out', key='nav_signout', width='stretch', icon=':material/logout:', on_click=sign_out)
+                if u['email'] in PORTRAITS:
+                    with st.expander('Demo settings'):
+                        st.caption('Reset deletes all accounts, conversations, uploads and hiring activity on this demo server.')
+                        st.button('Reset demo data', key='reset_demo', on_click=reset_demo)
 
 
-        md('<div class="co-side-rule"></div>')
-        st.button("Reset demo data", key="reset_demo", on_click=reset_demo)
+
+
+
+@st.fragment(run_every=4)
+def watch_updates():
+    # Only reload a stable dashboard or conversation when another session
+    # changes a store. Never rerun a timed sprint, wizard or editor on a timer.
+    source = store()
+    if (source.token(), source.chat_token()) != st.session_state.get('_last_view'):
+        st.rerun()
 
 
 def main() -> None:
@@ -3153,13 +3506,22 @@ def main() -> None:
         page = ss["page"] = "e_overview"
     co = None
     if u and u["role"] == "employer" and u["onboarded"]:
-        ids = [c for c in u.get("companies", []) if c in db["companies"]]
+        ids = [c for c in u.get("companies", []) if u["email"] in db["companies"].get(c, {}).get("members", [])]
         if ss.get("company") not in ids:
             ss["company"] = ids[0] if ids else None
         co = db["companies"].get(ss.get("company"))
-    st.html(styles(page in {"landing", "signin", "signup"}))
-    if u:
-        sidebar(db, u, page)
+    st.html(styles(page, PORTRAITS.get(u['email']) if u else None))
+    signed_in = u and u['onboarded']
+    in_chat = page.endswith('_messages')
+    if signed_in:
+        opened = ss.get('thread') if in_chat or ss.get('dock_open') else None
+        source = store()
+        chat_version = source.chat_token()
+        threads, history = conversations.inbox(source, db, u, ss.get('company'), opened)
+        count = sum(row['unread'] for row in threads.values())
+        workbar(db, u, page, count)
+    elif u:
+        st.button('Sign out', key='nav_signout', on_click=sign_out)
     else:
         topbar()
     show_flash()
@@ -3169,24 +3531,26 @@ def main() -> None:
         md('<div class="colophon"><b>Carryover</b> &nbsp; / &nbsp; Local prototype · Fictional people, companies and payments</div>')
     elif page == "onboarding":
         page_onboarding(db, u)
+    elif in_chat:
+        messages_page(u, threads, history)
+    elif page.endswith('_inbox'):
+        page_inbox(db, u)
     elif u["role"] == "candidate":
         pages = {"c_overview": page_c_overview, "c_opps": page_c_opps, "c_job": page_c_job, "c_sprints": page_c_sprints,
                  "c_sprint": page_c_sprint, "c_cards": page_c_cards, "c_profile": page_c_profile,
                  "c_certs": page_c_certs, "c_payments": page_c_payments}
-        if page == "c_inbox":
-            page_inbox(db, u, u["email"], can_answer=True)
-        else:
-            pages.get(page, page_c_overview)(db, u)
+        pages.update(c_saved=page_saved, c_applications=page_applications)
+        pages.get(page, page_c_overview)(db, u)
     else:
         if not co:
             st.info("No company is linked to this account.")
-        elif page == "e_inbox":
-            page_inbox(db, u, f"company:{co['id']}", can_answer=False)
         else:
             pages = {"e_overview": page_e_overview, "e_jobs": page_e_jobs, "e_job_new": page_e_job_new,
                      "e_sprints": page_e_sprints, "e_candidates": page_e_candidates, "e_company": page_e_company,
                      "e_billing": page_e_billing}
             pages.get(page, page_e_overview)(db, u, co)
+    if signed_in and not in_chat:
+        message_dock(u, threads, history, count)
     # Streamlit keeps the previous scroll position on reruns. Only reset it
     # on navigation, never on form edits or the live countdown fragment.
     if ss.get("_rendered_page") != page:
@@ -3195,6 +3559,9 @@ def main() -> None:
             document.querySelector('main')?.scrollTo({top:0,behavior:'instant'});
         </script>""", unsafe_allow_javascript=True)
     save_db()
+    if signed_in and (in_chat or page.endswith(('_overview', '_inbox')) or ss.get('dock_open')):
+        ss['_last_view'] = (ss.get('_db_mtime'), chat_version)
+        watch_updates()
 
 
 main()

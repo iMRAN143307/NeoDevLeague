@@ -112,7 +112,7 @@
 .proof-summary {line-height:1.55;font-size:.98rem}.proof-record {border-top:1px solid #b6c7af;margin:1.5rem 0 .7rem;padding-top:1rem;font-size:.87rem}
 /* Account panels */
 .st-key-account {border-radius:16px;background:var(--field);padding:2rem 2.3rem clamp(215px,19vw,320px);position:relative;isolation:isolate;overflow:hidden}
-.st-key-account:before {content:"";position:absolute;inset:0;z-index:-1;background:var(--trail) bottom right / 95% auto no-repeat}
+.st-key-account:before {content:"";position:absolute;inset:0;z-index:-1;background:var(--account-art) center bottom / 100% auto no-repeat}
 .st-key-account .co-muted {margin:0;max-width:25rem;line-height:1.55}
 .st-key-account .stButton button {background:var(--paper)}
 [data-testid=stMetricValue]>div {font-family:inherit}

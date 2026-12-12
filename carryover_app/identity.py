@@ -13,14 +13,27 @@ def asset(name):
     return f'data:{media_type};base64,' + b64encode((ASSETS / name).read_bytes()).decode('ascii')
 
 
-def styles(illustrated):
+def styles(page, portrait=None):
     css = (ASSETS / 'carryover.css').read_text(encoding='utf-8')
     for name in ('mark.svg', 'dm-sans.woff2', 'newsreader.woff2', 'newsreader-italic.woff2'):
         css = css.replace(f'@{name}@', asset(name))
     css += (ASSETS / 'night.css').read_text(encoding='utf-8')
-    if illustrated:
-        css += ':root { --trail: url("' + asset('trail.webp') + '"); }'
-        css += '@media (prefers-color-scheme: dark) { :root { --trail: url("' + asset('night.webp') + '"); } }'
+    # Only send the artwork needed by the active view, even on widget reruns.
+    scenes = {
+        'landing': {'trail': 'trail'}, 'signin': {'account-art': 'beacon'},
+        'signup': {'account-art': 'ascent'},
+        'c_overview': {'panorama': 'crossing', 'cover-art': 'cove'},
+        'e_overview': {'panorama': 'harbour', 'cover-art': 'town'},
+        'c_messages': {'letter': 'airmail'}, 'e_messages': {'letter': 'airmail'},
+    }
+    for var, scene in scenes.get(page, {}).items():
+        night = 'night' if scene == 'trail' else scene + '-night'
+        css += f':root {{ --{var}: url("{asset(scene + ".webp")}"); }}'
+        css += f'@media (prefers-color-scheme: dark) {{ :root {{ --{var}: url("{asset(night + ".webp")}"); }} }}'
+    if portrait in ('jordan', 'avery'):
+        css += f':root {{ --portrait: url("{asset(portrait + ".webp")}"); }}'
+    if page.startswith(('c_', 'e_')):
+        css += (ASSETS / 'workspace.css').read_text(encoding='utf-8')
     return f'<style>{css}</style>'
 
 

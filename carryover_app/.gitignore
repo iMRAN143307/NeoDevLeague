@@ -2,6 +2,7 @@ carryover_data.json
 carryover_data.tmp
 *.tmp
 .streamlit/secrets.toml
+*.chat.db*
 carryover_uploads/
 __pycache__/
 .pytest_cache/

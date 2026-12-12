@@ -9,7 +9,7 @@ This module decides *where* that document and uploaded files live:
   any Postgres. Configure it in the app's Secrets:
 
       [database]
-      url = "postgresql://user:password@host:5432/dbname"
+      url = "postgresql://user:***@host:5432/dbname"
 
   or with the CARRYOVER_DATABASE_URL / DATABASE_URL environment variables.
 
@@ -27,6 +27,7 @@ Both expose the same small interface:
 from __future__ import annotations
 
 import os
+from contextlib import contextmanager
 import shutil
 import threading
 from pathlib import Path
@@ -100,7 +101,18 @@ class FileStore:
         except OSError:
             return None
 
+    @property
+    def chat_path(self):
+        return self.data_path.with_suffix('.chat.db')
+
+    def chat_token(self):
+        try:
+            return self.chat_path.stat().st_mtime_ns
+        except FileNotFoundError:
+            return None
+
     def reset(self) -> None:
+        self.chat_path.unlink(missing_ok=True)
         try:
             self.data_path.unlink(missing_ok=True)
         except OSError:
@@ -121,6 +133,17 @@ CREATE TABLE IF NOT EXISTS carryover_files (
     data       bytea NOT NULL,
     created_at timestamptz NOT NULL DEFAULT now()
 );
+CREATE TABLE IF NOT EXISTS carryover_chat (
+    id bigserial PRIMARY KEY, application text NOT NULL, sender text NOT NULL,
+    body text NOT NULL, sent text NOT NULL, seen integer NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS carryover_thread ON carryover_chat(application, id);
+CREATE TABLE IF NOT EXISTS carryover_safety (
+    application text NOT NULL, actor text NOT NULL, blocked integer DEFAULT 0,
+    reported_at text, reported_message bigint, PRIMARY KEY (application, actor)
+);
+CREATE TABLE IF NOT EXISTS carryover_chat_version (id integer PRIMARY KEY, version bigint NOT NULL);
+INSERT INTO carryover_chat_version(id, version) VALUES (1,0) ON CONFLICT DO NOTHING;
 """
 
 
@@ -199,8 +222,25 @@ class PostgresStore:
             return bytes(row[0]) if row else None
         return self._run(q)
 
+    def chat_token(self):
+        return self._run(lambda cur: cur.execute(
+            'SELECT version FROM carryover_chat_version WHERE id=1').fetchone()[0])
+
+    @contextmanager
+    def chat_transaction(self):
+        # The same connection serves all Streamlit sessions. Do not retry a
+        # committed message if the connection drops while returning the result.
+        from psycopg.rows import dict_row
+        with self._lock:
+            if self._conn is None or self._conn.closed:
+                self._conn = self._connect()
+            with self._conn.transaction(), self._conn.cursor(row_factory=dict_row) as cur:
+                yield cur
+
     def reset(self) -> None:
-        self._run(lambda cur: cur.execute("DELETE FROM carryover_state; DELETE FROM carryover_files;"))
+        self._run(lambda cur: cur.execute(
+            'DELETE FROM carryover_state; DELETE FROM carryover_files; DELETE FROM carryover_chat; '
+            'DELETE FROM carryover_safety; UPDATE carryover_chat_version SET version=version+1 WHERE id=1;'))
 
 
 _pg_stores: dict[str, PostgresStore] = {}

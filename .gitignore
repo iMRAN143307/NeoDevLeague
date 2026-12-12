@@ -1,0 +1,7 @@
+database
+api_key.txt
+logs/
+*.db-wal
+*.db-shm
+.sqlite_check*
+carryoverdata.db

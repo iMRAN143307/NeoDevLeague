@@ -18,7 +18,7 @@ sys.path.insert(0, str(HERE))
 import financial_model as fm  # noqa: E402
 
 PAPER, INK, PINE, MUTED, FIELD, RULE = (RGBColor.from_string(x) for x in
-                                         ('FAF9F3', '122E24', '194635', '53635A', 'E8EDE1', 'D7DACF'))
+                                         ('F3EEE3', '111111', '6B7F63', '55554F', 'E9E2D2', 'D8D0BF'))
 WHITE, ACCENT = RGBColor(0xFF, 0xFF, 0xFF), RGBColor.from_string('C2410C')
 SERIF, SANS = 'Georgia', 'Arial'
 SHOTS = HERE / 'demo-shots'
@@ -148,7 +148,7 @@ k = lambda v: f"${v / 1000:,.0f}K" if v < 1e6 else f"${v / 1e6:,.2f}M"  # noqa: 
 # 1 ─ title
 s = prs.slides.add_slide(BLANK)
 bg(s)
-rect(s, 0, 0, Inches(5.6), H, fill=PINE)
+rect(s, 0, 0, Inches(5.6), H, fill=INK)
 box(s, Inches(0.7), Inches(2.1), Inches(4.6), Inches(1.4), 'Carryover', size=60, font=SERIF, color=PAPER)
 box(s, Inches(0.7), Inches(3.5), Inches(4.6), Inches(1.4), ['One paid audition.', 'More than one shot.'], size=24,
     font=SERIF, color=PAPER, italic=True)
@@ -191,7 +191,7 @@ stat(s, Inches(6.8), Inches(2.1), Inches(2.85), '17%', 'of job posts on Greenhou
      'Greenhouse via CNBC')
 stat(s, Inches(9.85), Inches(2.1), Inches(2.8), '1 in 4', 'candidate profiles worldwide will be fake by 2028',
      'Gartner, Jul 2025')
-rect(s, Inches(0.7), Inches(4.6), Inches(11.95), Inches(1.6), fill=PINE)
+rect(s, Inches(0.7), Inches(4.6), Inches(11.95), Inches(1.6), fill=INK)
 box(s, Inches(1.0), Inches(4.75), Inches(11.4), Inches(1.4),
     [[('It\'s now the law. ', {'bold': True, 'color': PAPER, 'size': 20}),
       ('Since 1 Jan 2026, Ontario employers with 25+ staff must say whether a posted job is real and update '
@@ -255,7 +255,7 @@ for i, (t, d) in enumerate(mech):
 pic = picture(s, 'd11-proof-card.jpg', Inches(7.3), Inches(2.0), w=Inches(5.35))
 crop(pic, top=0.12, bottom=0.18)
 box(s, Inches(7.3), Inches(6.25), Inches(5.35), Inches(0.65),
-    'Also: salary required · listings expire after 14 days · public on-time record · no feed', size=12, color=MUTED)
+    'Also: salary required · listings expire after 14 days · public on-time record · courses for skill gaps · no feed', size=12, color=MUTED)
 footer(s, 6)
 
 # 7 ─ comparison
@@ -293,7 +293,7 @@ footer(s, 7, '*reported 2026 third-party pricing; LinkedIn publishes no list pri
 
 # 8 ─ demo
 s = prs.slides.add_slide(BLANK)
-bg(s, PINE)
+bg(s, INK)
 box(s, Inches(0.7), Inches(0.6), Inches(6), Inches(0.4), 'LIVE DEMO', size=12, color=FIELD, bold=True)
 box(s, Inches(0.7), Inches(1.0), Inches(5.4), Inches(2.6), 'Rejected at company one. Interviewed at company two. Same work.',
     size=34, font=SERIF, color=PAPER)
@@ -312,7 +312,7 @@ s = prs.slides.add_slide(BLANK)
 bg(s)
 header(s, 'Market', 'Sized from real business counts.', 'Financials / Market')
 cx, cy = Inches(3.6), Inches(4.45)
-for r, col, lab in ((2.3, FIELD, ''), (1.5, RGBColor.from_string('B9CBB4'), ''), (0.62, PINE, '')):
+for r, col, lab in ((2.3, FIELD, ''), (1.5, RGBColor.from_string('C5CCB9'), ''), (0.62, PINE, '')):
     rect(s, cx - Inches(r), cy - Inches(r), Inches(2 * r), Inches(2 * r), fill=col, shape=MSO_SHAPE.OVAL)
 box(s, cx - Inches(1.2), cy - Inches(2.15), Inches(2.4), Inches(0.5), 'TAM', size=14, bold=True, color=PINE, align=PP_ALIGN.CENTER)
 box(s, cx - Inches(1.2), cy - Inches(1.35), Inches(2.4), Inches(0.5), 'SAM', size=14, bold=True, color=PINE, align=PP_ALIGN.CENTER)
@@ -346,7 +346,7 @@ for i, (t, d) in enumerate(cards):
 path = [('Y1', 'Waterloo Region pilot'), ('Y2', 'Ontario'), ('Y3', 'Canada'), ('Next', 'US states writing ghost-job laws')]
 for i, (yv, lab) in enumerate(path):
     x = Inches(0.7 + i * 3.05)
-    rect(s, x, Inches(5.1), Inches(2.85), Inches(1.15), fill=PINE if i < 3 else FIELD)
+    rect(s, x, Inches(5.1), Inches(2.85), Inches(1.15), fill=INK if i < 3 else FIELD)
     box(s, x + Inches(0.2), Inches(5.15), Inches(2.5), Inches(0.5), yv, size=14, bold=True, color=PAPER if i < 3 else PINE)
     box(s, x + Inches(0.2), Inches(5.55), Inches(2.5), Inches(0.7), lab, size=15, color=PAPER if i < 3 else INK)
 footer(s, 10, 'Ghost-job bills: New York, New Jersey, Pennsylvania (2026)')
@@ -364,7 +364,7 @@ for i, (n, pr) in enumerate(plans):
     box(s, x + Inches(0.1), Inches(2.65), Inches(1.3), Inches(0.7), pr, size=26, font=SERIF, color=PAPER if n == 'Recruiter' else INK)
 box(s, Inches(0.7), Inches(3.65), Inches(6.4), Inches(0.4), 'CAD per month · pilot pricing', size=11, color=MUTED)
 box(s, Inches(0.7), Inches(4.2), Inches(6.3), Inches(0.5), 'One Sprint · 5 candidates · 4 hours', size=18, bold=True, color=PINE)
-seg = [(S['candidates_receive'], 'To candidates', PINE, PAPER), (S['contribution'], 'Contribution', RGBColor.from_string('6E8F7A'), PAPER),
+seg = [(S['candidates_receive'], 'To candidates', PINE, PAPER), (S['contribution'], 'Contribution', RGBColor.from_string('A3B09A'), PAPER),
        (S['direct_cost'], 'Direct cost', FIELD, INK)]
 x = Inches(0.7)
 for amt, lab, col, tc in seg:
@@ -401,7 +401,7 @@ ch.value_axis.tick_labels.font.size = Pt(10)
 ch.value_axis.tick_labels.number_format = '$#,##0'
 ch.value_axis.tick_labels.number_format_is_linked = False
 ch.category_axis.tick_labels.font.size = Pt(12)
-for ser, col in zip(ch.plots[0].series, (PINE, RGBColor.from_string('9BB5A2'))):
+for ser, col in zip(ch.plots[0].series, (PINE, RGBColor.from_string('B9B2A0'))):
     ser.format.fill.solid()
     ser.format.fill.fore_color.rgb = col
 pl = ch.plots[0]
@@ -440,7 +440,7 @@ notes(s, '"By year three we\'ve paid candidates more than we\'ve earned ourselve
 
 # 13 ─ close
 s = prs.slides.add_slide(BLANK)
-bg(s, PINE)
+bg(s, INK)
 box(s, Inches(1.0), Inches(2.0), Inches(11.3), Inches(2.2), ['You didn\'t get the job.', 'You shouldn\'t lose the work.'],
     size=48, font=SERIF, color=PAPER)
 box(s, Inches(1.0), Inches(4.6), Inches(11.3), Inches(1.0),

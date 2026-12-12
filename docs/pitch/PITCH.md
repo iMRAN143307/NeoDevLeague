@@ -57,7 +57,7 @@ The talk track runs about 6 minutes plus the demo. Each slide shows its rubric l
 4. **Proof Card:** the reviewed work and feedback become a verified credential the candidate **keeps, even if rejected**. Other employers accept it, so candidates don't redo the test.
 5. **Mutual Reveal:** names are revealed and messaging unlocks only when **both** sides agree.
 
-Plus trust rules LinkedIn doesn't have: a **salary range is required**, listings **auto-expire after 14 days**, every employer shows its **on-time decision record**, and there's **no feed, no likes, no cold DMs**.
+Plus trust rules LinkedIn doesn't have: a **salary range is required**, listings **auto-expire after 14 days**, every employer shows its **on-time decision record**, skill gaps link to **courses and certifications**, and there's **no feed, no likes, no cold DMs**.
 
 ## 7. LinkedIn vs Carryover *(Product: incentive to switch)*
 | | LinkedIn | Carryover |

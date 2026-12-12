@@ -84,7 +84,11 @@ with sync_playwright() as pw:
     # 1 candidate picks a paid sprint
     btn(cand, 'Demo candidate', exact=True)
     step(cand, 'candidate home', 'd01-candidate-home')
-    btn(cand, 'View job')
+    box = cand.get_by_placeholder('Search jobs, skills or cities')
+    box.fill('Logistics Coordinator')
+    box.press('Enter')
+    settle(cand)
+    btn(cand, 'View opportunity')
     step(cand, 'job page: salary, deadlines, stipend, rubric, response history', 'd02-job')
     btn(cand, 'Apply For Paid Sprint')
     btn(cand, 'Start Sprint')

@@ -2,7 +2,7 @@
 
 **Headline to say first:** "Watch a rejected candidate get an interview somewhere else without redoing anything."
 
-Jarvis ran this click path end to end against a fresh copy of `main` on 12 Dec 2026, and every step worked. Screenshots of
+Jarvis ran this click path end to end against a fresh copy of `main` (commit eb4f74d) on 12 Dec 2026, and every step worked. Screenshots of
 each step are in `demo-shots/`. To rehearse the same flow automatically, see "Automated rehearsal" at the bottom.
 
 ## Setup (before you go on stage)
@@ -16,7 +16,7 @@ each step are in `demo-shots/`. To rehearse the same flow automatically, see "Au
 ## Click path
 | # | Window | Click | Say |
 |---|---|---|---|
-| 1 | Left | **View job** on *Logistics Coordinator, Northbound Freight* | "Salary range, application deadline, decision deadline, the employer's response record, and exactly how I'll be scored, all before I apply. LinkedIn shows none of this together." |
+| 1 | Left | Search **Logistics Coordinator** → **View opportunity** (Northbound Freight Co.) | "Salary range, application deadline, decision deadline, the employer's response record, and exactly how I'll be scored, all before I apply. LinkedIn shows none of this together." |
 | 2 | Left | **Apply For Paid Sprint** → **Start Sprint** (leave *Accelerated demo mode* ticked) | "The employer funded this before it opened. I'm Candidate Ochre to them. No name, school or photo." |
 | 3 | Left | Paste a plan and an explanation (copy them from `demo-shots/demo-text.txt`) → **Save Draft** → **Release Curveball now** | "Halfway through, a driver calls in sick. Everyone gets the same Curveball, and my original plan is saved first. A résumé can't show you how someone adapts." |
 | 4 | Left | Paste the revised plan → tick **I confirm…** → **Submit Work** | "Receipt, a content hash, and $100 authorised whatever happens next." |

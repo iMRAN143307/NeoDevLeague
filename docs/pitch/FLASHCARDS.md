@@ -145,7 +145,7 @@ The work is testable in 4 hours (route plans, scheduling, customer messages). Th
 Same problem: 49% of companies that posted fake jobs used Indeed (same survey). They're a secondary competitor, and our answer doesn't change.
 
 **C13 · "What's actually working today vs. simulated?"**
-Working: candidate and employer workspaces, salary-required listings, a server-timed Curveball, blind review, locked rubrics, Proof Cards, reuse across employers, Mutual Reveal, messaging and notifications. Simulated: payments (Stripe later), certification verification and email verification. We say so on screen.
+Working: candidate and employer workspaces, salary-required listings, a server-timed Curveball, blind review, locked rubrics, Proof Cards, reuse across employers, Mutual Reveal, messaging, notifications, and course and certification suggestions for skill gaps. Simulated: payments (Stripe later), certification verification and email verification. We say so on screen.
 
 **C14 · "How does this help with Ontario's new law?"**
 Every Sprint is funded, so the job is provably real. Decision deadlines are published, listings auto-expire after 14 days, and each employer's on-time decision record is public. That's compliance by design.

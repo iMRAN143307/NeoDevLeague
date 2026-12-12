@@ -49,18 +49,18 @@ def parse():
 CSS = """
 @page { size: Letter; margin: 0.35in; }
 * { box-sizing: border-box; }
-body { margin: 0; font-family: 'DM Sans', Helvetica, Arial, sans-serif; color: #122e24; }
+body { margin: 0; font-family: 'DM Sans', Helvetica, Arial, sans-serif; color: #111111; }
 .sheet { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 3.38in; gap: 0; width: 7.8in;
          page-break-after: always; }
-.card { border: 1px dashed #b9bdb2; padding: .28in .3in; display: flex; flex-direction: column; overflow: hidden; }
-.front { background: #faf9f3; justify-content: center; }
-.front .tag { font-size: 8.5pt; letter-spacing: .14em; text-transform: uppercase; color: #53635a; margin-bottom: .14in; }
+.card { border: 1px dashed #C9C0AD; padding: .28in .3in; display: flex; flex-direction: column; overflow: hidden; }
+.front { background: #F3EEE3; justify-content: center; }
+.front .tag { font-size: 8.5pt; letter-spacing: .14em; text-transform: uppercase; color: #55554F; margin-bottom: .14in; }
 .front .q { font-family: Georgia, 'Newsreader', serif; font-size: 19pt; line-height: 1.18; }
-.front .mark { margin-top: auto; font-size: 8pt; color: #194635; letter-spacing: .08em; }
+.front .mark { margin-top: auto; font-size: 8pt; color: #4F6248; letter-spacing: .08em; }
 .back { background: #fff; font-size: 10.6pt; line-height: 1.38; }
-.back .tag { font-size: 8pt; letter-spacing: .14em; text-transform: uppercase; color: #194635; margin-bottom: .08in; }
+.back .tag { font-size: 8pt; letter-spacing: .14em; text-transform: uppercase; color: #4F6248; margin-bottom: .08in; }
 .back ul { margin: 0; padding-left: 1.05em; } .back li { margin-bottom: .06in; } .back p { margin: 0; }
-.back b { color: #194635; }
+.back b { color: #4F6248; }
 .blank { border: 1px dashed transparent; }
 """
 

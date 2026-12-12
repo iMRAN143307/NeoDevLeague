@@ -122,14 +122,6 @@
 .bubble.mine{margin-left:auto}.bubble.mine div{background:var(--seal);color:white;border-radius:16px 16px 2px 16px;border-color:transparent}
 .bubble small{display:block;color:var(--muted);font-size:.75rem;margin-top:5px}
 .bubble.mine small{text-align:right}
-@media(prefers-color-scheme:dark){
- :root{--panel:#FBF8F2;--canvas:#F3EEE3;--accent:#6B7F63;--seal:#111111;--soft:#E4E8DE;--aim:#EDE6D8}
- .st-key-wordmark p:before{background:var(--pine);mask:var(--logo) center/contain no-repeat}
- .st-key-homegrid .st-key-proofnote{background:#111111;border-color:#111111}
- .st-key-workbar .st-key-f_q input{color:var(--ink)}
- .st-key-workbar .st-key-f_q input::placeholder{color:var(--muted)}
- .st-key-workbar [data-testid=stTextInputIcon]{color:var(--muted)}
-}
 @media(max-width:1160px){
  .st-key-homegrid>[data-testid=stLayoutWrapper]>.stHorizontalBlock{gap:15px;grid-template-columns:minmax(195px,23fr) minmax(0,55fr) minmax(220px,26fr)}
  .st-key-workbar .st-key-f_q{margin-left:18px;margin-right:12px}

@@ -1392,9 +1392,15 @@ def save_company_cb() -> None:
 
 
 # job listing wizard
-WIZ_KEYS = ["jn_title", "jn_desc", "jn_resp", "jn_loc", "jn_mode", "jn_type", "jn_smin", "jn_smax", "jn_owner",
-            "jn_req", "jn_pref", "jn_rcert", "jn_pcert", "jn_accept", "jn_sprint", "jn_tpl", "jn_seats",
-            "jn_stipend", "jn_appdl", "jn_decdl", "jn_ai", "jn_confirm", "jn_fund"]
+# Each step only owns the widgets it renders. Widgets on other steps are not on screen, so Streamlit may
+# discard or reset their session values; the draft dict is the single source of truth between steps.
+WIZ_STEPS = {
+    1: ["jn_title", "jn_desc", "jn_resp", "jn_loc", "jn_mode", "jn_type", "jn_smin", "jn_smax", "jn_owner"],
+    2: ["jn_req", "jn_pref", "jn_rcert", "jn_pcert", "jn_accept"],
+    3: ["jn_sprint", "jn_tpl", "jn_seats", "jn_stipend", "jn_appdl", "jn_decdl", "jn_ai"],
+    4: ["jn_confirm", "jn_fund"],
+}
+WIZ_KEYS = [k for keys in WIZ_STEPS.values() for k in keys]
 
 
 def wizard_start(include_sprint: bool = False) -> None:
@@ -1406,18 +1412,30 @@ def wizard_start(include_sprint: bool = False) -> None:
     go("e_job_new")
 
 
-def wizard_store() -> None:
+def wizard_store(step: int) -> None:
     ss = st.session_state
     draft = ss.setdefault("job_draft", {})
-    for k in WIZ_KEYS:
+    for k in WIZ_STEPS.get(step, []):
         if k in ss:
             draft[k] = ss[k]
 
 
+def wizard_goto(step: int) -> None:
+    ss = st.session_state
+    draft = ss.setdefault("job_draft", {})
+    for k in WIZ_STEPS[step]:
+        if k in draft:
+            ss[k] = draft[k]
+        else:
+            ss.pop(k, None)
+    ss["job_step"] = step
+
+
 def wizard_next() -> None:
     ss = st.session_state
-    wizard_store()
-    d, step = ss["job_draft"], ss.get("job_step", 1)
+    step = ss.get("job_step", 1)
+    wizard_store(step)
+    d = ss["job_draft"]
     errors = []
     if step == 1:
         if len(d.get("jn_title", "").strip()) < 3:
@@ -1446,18 +1464,20 @@ def wizard_next() -> None:
     if errors:
         flash(" ".join(errors), "err")
         return
-    ss["job_step"] = step + 1
+    wizard_goto(min(4, step + 1))
 
 
 def wizard_back() -> None:
-    wizard_store()
-    st.session_state["job_step"] = max(1, st.session_state.get("job_step", 1) - 1)
+    ss = st.session_state
+    step = ss.get("job_step", 1)
+    wizard_store(step)
+    wizard_goto(max(1, step - 1))
 
 
 def wizard_publish() -> None:
     db, ss = get_db(), st.session_state
     u = current_user(db)
-    wizard_store()
+    wizard_store(4)
     d = ss["job_draft"]
     c = db["companies"].get(ss.get("company"))
     if not c or not _owns(db, u, c["id"]):
@@ -2668,9 +2688,9 @@ def page_e_job_new(db, u, co) -> None:
                 "jn_appdl": date.today() + timedelta(days=10), "jn_decdl": date.today() + timedelta(days=17),
                 "jn_ai": "AI assistants may be used to draft text. Reasoning must be your own.", "jn_confirm": False,
                 "jn_fund": False}
-    for k, v in defaults.items():
+    for k in WIZ_STEPS[step]:
         if k not in ss:
-            ss[k] = draft.get(k, v)
+            ss[k] = draft.get(k, defaults[k])
     assessments = db["assessments"]
     if step == 1:
         a, b = st.columns(2, gap="large")
@@ -2719,7 +2739,6 @@ def page_e_job_new(db, u, co) -> None:
             st.text_area("AI usage policy shown to candidates", key="jn_ai", height=90)
     else:
         d = dict(draft)
-        d.update({k: ss[k] for k in WIZ_KEYS if k in ss})
         seats, stipend = int(d.get("jn_seats", 5)), int(d.get("jn_stipend", 100))
         rows = [("Title", d.get("jn_title")), ("Location", f"{d.get('jn_loc')} · {d.get('jn_mode')} · {d.get('jn_type')}"),
                 ("Salary", f"${int(d.get('jn_smin', 0)):,} – ${int(d.get('jn_smax', 0)):,} CAD"),

@@ -116,6 +116,31 @@ def test_employer_publishes_job(env):
     assert jobs and jobs[0]["sprint_id"]
 
 
+def test_wizard_back_and_forth_keeps_values(env):
+    at = new_session()
+    click(at, "demo_employer")
+    click(at, "eo_sprint")  # "Launch Paid Sprint" pre-selects the sprint option
+    at.text_input(key="jn_title").input("Night Dispatcher")
+    at.text_area(key="jn_desc").input("Plan overnight routes and handle exceptions for the fleet.")
+    click(at, "jn_next")
+    at.multiselect(key="jn_req").select("Route planning")
+    click(at, "jn_next")
+    assert at.checkbox(key="jn_sprint").value is True
+    click(at, "jn_prev")
+    click(at, "jn_prev")
+    assert at.text_input(key="jn_title").value == "Night Dispatcher"
+    click(at, "jn_next")
+    assert "Route planning" in at.multiselect(key="jn_req").value
+    click(at, "jn_next")
+    assert at.checkbox(key="jn_sprint").value is True
+    click(at, "jn_next")
+    at.checkbox(key="jn_confirm").check()
+    at.checkbox(key="jn_fund").check()
+    click(at, "jn_publish")
+    job = next(j for j in db(env)["jobs"].values() if j["title"] == "Night Dispatcher")
+    assert job["sprint_id"] and job["sprint_id"] in db(env)["sprints"]
+
+
 def test_sprint_builder_requires_100_percent(env):
     at = new_session()
     click(at, "demo_employer")

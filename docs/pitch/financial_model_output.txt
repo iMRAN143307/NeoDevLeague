@@ -1,0 +1,22 @@
+ONE SPRINT (5 candidates, 4 h)
+  employer pays $650 = $500 to candidates + $150 hosting fee
+  direct cost $60 -> contribution $90 (60% of fee)
+
+MARKET (employer subscription only, annual)
+  TAM  1,079,188 Canadian small employers x $240 = $258,875,617
+  SAM  410,154 Ontario small employers x $240 = $98,387,742
+  SOM  1,000 paying employers by Year 3 = $239,880 (0.24% of Ontario small employers)
+
+PROJECTIONS
+  Year 1 · Waterloo Region pilot: revenue $32,137 (subs $23,137, sprint fees $9,000), gross $23,910 at 74%, opex $95,000, operating $-71,090; 300 candidates paid $30,000
+  Year 2 · Ontario: revenue $269,818 (subs $179,818, sprint fees $90,000), gross $197,855 at 73%, opex $260,000, operating $-62,145; 3,000 candidates paid $300,000
+  Year 3 · Canada: revenue $1,063,073 (subs $688,073, sprint fees $375,000), gross $775,458 at 73%, opex $650,000, operating $125,458; 12,500 candidates paid $1,250,000
+
+PER PAYING EMPLOYER
+  gross profit $31/mo (subscription + 2 Sprints/yr), lifetime 25 months -> LTV $775; CAC $100 -> LTV/CAC 7.7x, payback 3.2 months
+
+ONE ROLE, ONE QUARTER
+  Carryover: $210 CAD in Carryover fees + $500 paid straight to 5 candidates = $710 CAD, with tested work from all five
+  LinkedIn Recruiter Lite (reported): $510 USD for 1 seat, no assessments
+
+LinkedIn FY26 revenue: $19.8B USD

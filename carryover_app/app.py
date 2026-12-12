@@ -59,8 +59,30 @@ SKILL_CATALOG = sorted([
     "Spreadsheet modelling", "Inventory control", "Data analysis", "Written clarity", "Prioritization",
     "Problem-solving", "Customer service", "Scheduling", "Safety compliance", "Team leadership", "SQL",
 ])
-FIELDS = ["Operations & Logistics", "Customer Support", "Data & Analytics", "Warehousing", "Administration", "Other"]
-CATEGORIES = ["Logistics", "Operations", "Warehousing", "Customer Support", "Data", "Administration"]
+FIELDS = [
+    # Technology
+    "Software Development", "Web & Mobile Development", "Data & Analytics", "AI & Machine Learning",
+    "Cybersecurity", "IT Support & Networking", "Cloud & DevOps", "UX / UI Design", "Product Management",
+    # Medical & health
+    "Nursing", "Medicine & Physician Assistance", "Pharmacy", "Dental", "Medical Laboratory",
+    "Allied Health (Physio, OT, Respiratory)", "Personal Support & Home Care", "Mental Health & Social Work",
+    "Health Administration",
+    # Business
+    "Accounting & Finance", "Banking & Insurance", "Business Analysis", "Consulting", "Marketing & Communications",
+    "Sales & Business Development", "Human Resources", "Administration", "Project Management",
+    "Entrepreneurship & Small Business",
+    # Operations, trades and services
+    "Operations & Logistics", "Warehousing", "Supply Chain & Procurement", "Manufacturing", "Engineering",
+    "Skilled Trades (Electrical, Plumbing, HVAC)", "Construction", "Automotive", "Customer Support",
+    "Retail", "Hospitality & Food Service",
+    # Public sector, education and creative
+    "Education & Teaching", "Early Childhood Education", "Legal", "Government & Public Service",
+    "Science & Research", "Environment & Sustainability", "Media & Journalism", "Arts & Design",
+    "Other",
+]
+CATEGORIES = ["Technology", "Healthcare", "Business & Finance", "Sales & Marketing", "Logistics", "Operations",
+              "Warehousing", "Customer Support", "Data", "Administration", "Engineering", "Skilled Trades",
+              "Education", "Hospitality", "Retail", "Creative", "Public Sector", "Science & Research"]
 EMPLOYMENT = ["Full-time", "Part-time", "Contract"]
 WORK_MODES = ["Remote", "Hybrid", "On-site"]
 INDUSTRIES = ["Logistics", "Customer operations", "Retail", "Manufacturing", "Technology", "Other"]

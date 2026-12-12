@@ -16,6 +16,21 @@ pip install -r requirements.txt
 streamlit run app.py
 ```
 
+### Windows
+
+Double-click `run_windows.bat` (or run `.\run_windows.bat` in PowerShell from this folder). It creates a
+Python environment in `%LOCALAPPDATA%\cvenv`, installs the requirements once and starts the app.
+
+Doing it by hand: use `python -m pip ...` and `python -m streamlit run app.py` (plain `pip`/`streamlit`
+are often not on PATH). If pip fails with *"The filename or extension is too long"*, that is the
+Microsoft Store Python path limit; install into a short virtual environment instead:
+
+```powershell
+python -m venv C:\cv
+C:\cv\Scripts\python -m pip install -r requirements.txt
+C:\cv\Scripts\python -m streamlit run app.py
+```
+
 Opens at http://localhost:8501. Data is saved to `carryover_data.json` next to `app.py`, so work survives a
 refresh. Use **Reset demo data** in the sidebar to start clean.
 

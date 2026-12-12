@@ -90,7 +90,12 @@ def test_signup_and_onboarding(env):
     click(at, "su_submit")
     assert at.session_state["page"] == "onboarding"
     at.text_input(key="ob_location").input("Waterloo, ON")
+    options = at.selectbox(key="ob_field").options
+    for field in ("Software Development", "Nursing", "Accounting & Finance", "Other"):
+        assert field in options
+    at.selectbox(key="ob_field").select("Nursing")
     click(at, "ob_finish")
+    assert db(env)["users"]["riley@example.com"]["field"] == "Nursing"
     assert at.session_state["page"] == "c_overview"
     assert db(env)["users"]["riley@example.com"]["onboarded"] is True
 

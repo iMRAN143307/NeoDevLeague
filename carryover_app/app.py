@@ -1,12 +1,12 @@
 """
-Carryover — desktop prototype
+Carryover
 One paid audition. More than one shot.
 
 Run locally:
     pip install -r requirements.txt
     streamlit run app.py
 
-Everything in this prototype is fictional: companies, candidates and payments.
+The demo companies, candidates and payments are fictional.
 No real money moves. Postgres when configured, otherwise local JSON and SQLite.
 """
 from __future__ import annotations
@@ -1739,7 +1739,7 @@ def page_guide(db):
     rule()
     md('<div class="co-eyebrow">Pricing</div>')
     st.markdown("### Candidates never pay to be considered")
-    md('<p class="co-small">Proposed pilot pricing in CAD. Not billed in this prototype.</p>')
+    md('<p class="co-small">Proposed pilot pricing in CAD. Billing is not yet enabled.</p>')
     plans = [("Candidate", "$0", ["Profile and applications", "Paid sprints", "Proof Cards", "Certification discovery"]),
              ("Individual Plus", "$6.99", ["Advanced job alerts", "Evidence organisation", "Application analytics", "Skill-gap guidance"]),
              ("Recruiter", "$19.99", ["Candidate sourcing", "Proof Card review", "Assessment management", "Pipeline tools"]),
@@ -1875,7 +1875,7 @@ def page_signup(db) -> None:
     with right, st.container(key="account"):
         md('<div class="co-eyebrow">What you agree to</div>')
         for x in ["No public feed, followers or likes.", "Candidates are never charged to apply or to sit a sprint.",
-                  "Your evidence is shared only when you choose.", "This prototype stores data on this computer only."]:
+                  "Your evidence is shared only when you choose.", "Your data is stored only in this Carryover deployment."]:
             md(f'<div class="co-line">— {x}</div>')
 
 
@@ -2915,7 +2915,7 @@ def page_c_certs(db, u) -> None:
 def page_c_payments(db, u) -> None:
     header("Payments", "Sprint stipends. Paid for eligible submissions regardless of the hiring decision.",
            eyebrow="Payments")
-    md('<div class="co-sim">Simulated — no real money moves in this prototype</div>')
+    md('<div class="co-sim">Simulated payments — no real money moves</div>')
     pays = sorted([p for p in db["payments"].values() if p["candidate"] == u["email"]],
                   key=lambda p: p["created"], reverse=True)
     m = st.columns(3)
@@ -3401,7 +3401,7 @@ def page_e_company(db, u, co) -> None:
 
 
 def page_e_billing(db, u, co) -> None:
-    header("Billing", "Proposed pilot pricing. Nothing is charged in this prototype.", eyebrow=co["name"])
+    header("Billing", "Proposed pilot pricing. Nothing is charged yet.", eyebrow=co["name"])
     md('<div class="co-sim">Simulated</div>')
     md('<div class="co-line" style="margin-top:.6rem"><b>Plan:</b> Recruiter · $19.99 CAD / month (not billed)</div>')
     sprints = [s for s in db["sprints"].values() if s["company_id"] == co["id"]]
@@ -3528,7 +3528,7 @@ def main() -> None:
     if not u:
         {"landing": page_landing, "explore": page_explore, "signin": page_signin, "signup": page_signup,
          "opening": page_opening, "guide": page_guide, "verify": page_verify}[page](db)
-        md('<div class="colophon"><b>Carryover</b> &nbsp; / &nbsp; Local prototype · Fictional people, companies and payments</div>')
+        md('<div class="colophon"><b>Carryover</b> &nbsp; / &nbsp; Evidence-based hiring · Demo people, companies and payments are fictional</div>')
     elif page == "onboarding":
         page_onboarding(db, u)
     elif in_chat:

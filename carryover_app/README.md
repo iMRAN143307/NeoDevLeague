@@ -1,8 +1,8 @@
-# Carryover — desktop prototype (Streamlit)
+# Carryover (Streamlit)
 
 > One paid audition. More than one shot.
 
-A working, clickable prototype of the Carryover spec: paid sprints, a server-timed Curveball, blind review,
+Carryover is an evidence-based hiring platform: paid sprints, a server-timed Curveball, blind review,
 Proof Cards that survive rejection, mutual reveal and interview invitations. Browse openings before
 sign-in, search by skill or city, and filter for paid sprints. Selecting **Sign in to apply** returns
 candidates to the same role after authentication, provided it is still open.
@@ -130,7 +130,7 @@ TEST_DATABASE_URL=postgresql://user:***@localhost/carryover_test pytest -q tests
 ## Honest limits
 
 - Payments are simulated. Verification of companies and certifications is a labelled demo button.
-- Passwords are hashed (PBKDF2) but this is a prototype, not a hardened multi-user server.
+- Passwords are hashed (PBKDF2) but production deployments should add rate limiting and a security review.
 - Hiring state (excluding chat) is one JSON document and the last save wins. Sessions reload newer data before every
   interaction, but two people saving in the same instant can overwrite each other. That's fine for a
   demo. A real launch needs proper tables per entity.

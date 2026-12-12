@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>             <string>@LABEL@</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>@DIR@/database</string>
+    <string>--db</string>       <string>@DIR@/carryoverdata.db</string>
+    <string>--port</string>     <string>@PORT@</string>
+    <string>--bind</string>     <string>0.0.0.0</string>
+    <string>--key-file</string> <string>@DIR@/api_key.txt</string>
+  </array>
+  <key>WorkingDirectory</key>  <string>@DIR@</string>
+  <key>RunAtLoad</key>         <true/>
+  <key>KeepAlive</key>         <true/>
+  <key>ThrottleInterval</key>  <integer>10</integer>
+  <key>StandardOutPath</key>   <string>@DIR@/logs/database.log</string>
+  <key>StandardErrorPath</key> <string>@DIR@/logs/database.log</string>
+</dict>
+</plist>

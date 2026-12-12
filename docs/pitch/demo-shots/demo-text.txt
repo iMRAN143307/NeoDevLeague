@@ -1,0 +1,17 @@
+PLAN (before the Curveball)
+Driver A: 05 Victoria Park Cafe 08:15, 01 Grand River Bakery 08:50, 02 Laurier Print 09:45, 07 11:05
+Driver B: 03 Bridgeport Pharmacy 10:10 (signature), 04 12:00, 06 cold 08:30 first, 08 13:30
+
+EXPLANATION (before)
+Cold order first so the refrigerated window cannot slip, then cluster stops by area to cut drive time.
+
+REVISED PLAN (after the Curveball)
+Driver A only (Driver B absent):
+08:15 06 cold order, 08:50 05 Victoria Park Cafe, 09:30 01 Grand River Bakery,
+10:20 03 Bridgeport Pharmacy (signature), 11:10 02 Laurier Print, 12:30 07, 13:40 04, 14:50 08 (late)
+
+EXPLANATION (after)
+With one driver I protect the refrigerated order and the signature delivery, keep the downtown cluster together, and move order 08 to the afternoon. Message to customer 08: your delivery will arrive about 3 pm instead of noon; we are sorry, a driver is out sick today.
+
+REVIEWER FEEDBACK
+Protected the refrigerated order and warned the late customer clearly. Re-plan after the outage was sound.

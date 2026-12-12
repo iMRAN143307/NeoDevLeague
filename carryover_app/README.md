@@ -11,7 +11,9 @@ candidates to the same role after authentication, provided it is still open.
 
 The UI uses locally bundled Newsreader and DM Sans fonts (SIL Open Font License; see `assets/`),
 an original landscape illustration and company marks. `identity.py` supplies shared markup and
-inlines `assets/carryover.css` and its assets without a CDN or a front-end build.
+inlines `assets/carryover.css` and its assets without a CDN or a front-end build. The app follows
+your system colour preference. The black, purple and cyan night palette is in `assets/night.css` and
+`.streamlit/config.toml`. Start Streamlit from this directory so its native controls match.
 
 ## Run it (VS Code)
 

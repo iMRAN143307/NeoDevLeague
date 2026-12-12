@@ -464,6 +464,8 @@ def show_flash() -> None:
 
 
 def go(page: str, **state) -> None:
+    if st.session_state.get("mobilemenu"):
+        st.session_state["mobilemenu"] = False
     if page not in {"signin", "signup", "onboarding"}:
         st.session_state.pop("requested_job", None)
     st.session_state["page"] = page
@@ -1523,7 +1525,7 @@ def topbar() -> None:
             st.button(title, key=f"nav_{slug}", on_click=go, args=(slug,))
         st.button("Sign in", key="nav_signin", on_click=go, args=("signin",))
         st.button("Get started", key="nav_signup", type="primary", on_click=go, args=("signup",))
-        with st.popover("Menu", key="mobilemenu"):
+        with st.popover("Menu", key="mobilemenu", on_change="rerun"):
             for slug, title in PUBLIC + [("signup", "Get started")]:
                 st.button(title, key=f"mobile_{slug}", width="stretch", on_click=go, args=(slug,))
 
@@ -1711,7 +1713,7 @@ def page_guide(db):
              ("Enterprise Starter", "$39.99", ["Shared hiring workspace", "Team access", "Reusable templates", "Reporting"])]
     for col, (name, price, feats) in zip(st.columns(4, gap="large"), plans):
         with col:
-            md(f'<div style="border-top:1px solid {PURPLE};padding-top:.8rem;font-weight:600">{name}</div>'
+            md(f'<div style="border-top:1px solid var(--rule);padding-top:.8rem;font-weight:600">{name}</div>'
                f'<div class="co-price">{price}<span class="co-small"> / month</span></div>' +
                "".join(f'<div class="co-line">{f}</div>' for f in feats))
     md('<p class="co-small" style="margin-top:1rem">Paid sprints: employers fund each candidate’s stipend up front, '
@@ -3178,8 +3180,9 @@ def main() -> None:
     # on navigation, never on form edits or the live countdown fragment.
     if ss.get("_rendered_page") != page:
         ss["_rendered_page"] = page
-        st.html("<script>document.querySelector('main')?.scrollTo({top:0,behavior:'instant'})</script>",
-                unsafe_allow_javascript=True)
+        st.html("""<script>
+            document.querySelector('main')?.scrollTo({top:0,behavior:'instant'});
+        </script>""", unsafe_allow_javascript=True)
     save_db()
 
 

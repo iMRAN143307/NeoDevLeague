@@ -17,8 +17,10 @@ def styles(illustrated):
     css = (ASSETS / 'carryover.css').read_text(encoding='utf-8')
     for name in ('mark.svg', 'dm-sans.woff2', 'newsreader.woff2', 'newsreader-italic.woff2'):
         css = css.replace(f'@{name}@', asset(name))
+    css += (ASSETS / 'night.css').read_text(encoding='utf-8')
     if illustrated:
         css += ':root { --trail: url("' + asset('trail.webp') + '"); }'
+        css += '@media (prefers-color-scheme: dark) { :root { --trail: url("' + asset('night.webp') + '"); } }'
     return f'<style>{css}</style>'
 
 

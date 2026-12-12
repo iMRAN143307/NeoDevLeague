@@ -2,6 +2,10 @@
 
 **One paid audition. More than one shot. Hire on evidence, not adjectives.**
 
+**Run the current app:** [Carryover · Streamlit setup and demo](carryover_app/README.md). The C/SQLite notes below describe a separate implementation, not the files in this branch.
+
+[![Explore the Carryover prototype](docs/carryover-home.png)](carryover_app/README.md)
+
 Carryover is the CHCI NeoDev team's LinkedIn replacement: an evidence-based hiring platform, not a social network.
 Spec: [`docs/SPEC.md`](docs/SPEC.md) (copied unchanged from NeoDevLeague).
 
